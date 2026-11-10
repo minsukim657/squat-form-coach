@@ -1,0 +1,16 @@
+.gradle/
+.kotlin/
+.idea/
+**/build/
+local.properties
+*.iml
+.env
+.env.*
+!.env.example
+secrets.properties
+*.jks
+*.keystore
+*.mp4
+*.mov
+*.m4v
+*.avi
