@@ -19,4 +19,11 @@
     <string name="record_saving">영상을 준비하는 중…</string>
     <string name="record_error">영상을 저장하지 못했어요. 다시 촬영해 주세요.</string>
     <string name="capture_back">돌아가기</string>
+    <string name="analyze_pose">관절 추정하기</string>
+    <string name="pose_progress">기기에서 영상을 분석하는 중… %1$d%%</string>
+    <string name="pose_summary">샘플 %2$d개 중 %1$d개에서 자세 감지 · 표시한 장면 %3$.1f초</string>
+    <string name="pose_preview_description">감지한 관절과 팔다리 연결선을 표시한 영상 장면</string>
+    <string name="pose_not_found">자세를 찾지 못했어요. 전신과 발이 잘 보이는 측면 영상으로 다시 시도하세요.</string>
+    <string name="pose_too_long">60초 이내의 영상으로 다시 시도하세요.</string>
+    <string name="pose_error">관절 추정을 완료하지 못했어요. 다른 영상을 선택해 다시 시도하세요.</string>
 </resources>

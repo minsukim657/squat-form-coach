@@ -3,6 +3,7 @@ plugins {
 }
 
 dependencies {
+    implementation("com.google.mediapipe:tasks-vision:0.10.32")
     implementation("androidx.activity:activity:1.8.0")
     implementation("androidx.camera:camera-camera2:1.4.2")
     implementation("androidx.camera:camera-lifecycle:1.4.2")

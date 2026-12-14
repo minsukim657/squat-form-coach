@@ -3,13 +3,21 @@ package com.squatformcoach;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.MediaController;
 import android.widget.TextView;
 import android.widget.VideoView;
 import java.io.File;
+import java.io.IOException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 public final class MainActivity extends Activity {
     private static final int PICK_VIDEO = 1;
@@ -20,6 +28,12 @@ public final class MainActivity extends Activity {
     private VideoView video;
     private TextView error;
     private Uri selectedVideo;
+    private View analyzeButton;
+    private ImageView posePreview;
+    private TextView analysisStatus;
+    private final ExecutorService analysisExecutor = Executors.newSingleThreadExecutor();
+    private Future<?> analysisJob;
+    private int analysisGeneration;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,11 +48,17 @@ public final class MainActivity extends Activity {
 
         video = findViewById(R.id.video);
         error = findViewById(R.id.error);
+        analyzeButton = findViewById(R.id.analyze_video);
+        posePreview = findViewById(R.id.pose_preview);
+        analysisStatus = findViewById(R.id.analysis_status);
+        analyzeButton.setOnClickListener(view -> analyzeVideo());
         MediaController controls = new MediaController(this);
         controls.setAnchorView(video);
         video.setMediaController(controls);
         video.setOnErrorListener((player, what, extra) -> {
+            resetAnalysis();
             selectedVideo = null;
+            analyzeButton.setVisibility(View.GONE);
             video.setVisibility(View.GONE);
             showError(R.string.video_error);
             return true;
@@ -82,11 +102,96 @@ public final class MainActivity extends Activity {
     }
 
     private void showVideo(Uri uri, int positionMillis) {
+        resetAnalysis();
         selectedVideo = uri;
         error.setVisibility(View.GONE);
         video.setVisibility(View.VISIBLE);
+        analyzeButton.setVisibility(View.VISIBLE);
         video.setOnPreparedListener(player -> video.seekTo(Math.max(1, positionMillis)));
         video.setVideoURI(uri);
+    }
+
+    private void analyzeVideo() {
+        if (selectedVideo == null) return;
+        resetAnalysis();
+        Uri source = selectedVideo;
+        int generation = analysisGeneration;
+        analyzeButton.setEnabled(false);
+        video.pause();
+        analysisStatus.setVisibility(View.VISIBLE);
+        analysisStatus.setText(getString(R.string.pose_progress, 0));
+        analysisJob = analysisExecutor.submit(() -> {
+            try {
+                var result = new PoseVideoAnalyzer().analyze(getApplicationContext(), source,
+                        percent -> runOnUiThread(() -> {
+                            if (generation == analysisGeneration) {
+                                analysisStatus.setText(getString(R.string.pose_progress, percent));
+                            }
+                        }));
+                runOnUiThread(() -> {
+                    if (generation == analysisGeneration) showPoseResult(result);
+                });
+            } catch (PoseVideoAnalyzer.VideoTooLongException e) {
+                reportAnalysisError(generation, R.string.pose_too_long);
+            } catch (java.util.concurrent.CancellationException ignored) {
+                // Replacing the video or closing this screen cancels its analysis.
+            } catch (IOException | RuntimeException | LinkageError e) {
+                Log.w("SquatFormCoach", "Pose analysis failed", e);
+                reportAnalysisError(generation, R.string.pose_error);
+            }
+        });
+    }
+
+    private void showPoseResult(PoseVideoAnalyzer.Result result) {
+        analyzeButton.setEnabled(true);
+        if (result.preview() == null) {
+            analysisStatus.setText(R.string.pose_not_found);
+            return;
+        }
+
+        var frame = result.previewFrame();
+        var points = frame.landmarks();
+        Canvas canvas = new Canvas(result.preview());
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(0xFF84F8BA);
+        paint.setStrokeWidth(3f);
+        int[][] connections = {{11, 12}, {11, 23}, {12, 24}, {23, 24}, {23, 25},
+                {24, 26}, {25, 27}, {26, 28}, {27, 29}, {28, 30}, {29, 31}, {30, 32}};
+        for (int[] connection : connections) {
+            var start = points.get(connection[0]);
+            var end = points.get(connection[1]);
+            if (start.visibility().orElse(0f) >= 0.5f && end.visibility().orElse(0f) >= 0.5f) {
+                canvas.drawLine(start.x() * frame.width(), start.y() * frame.height(),
+                        end.x() * frame.width(), end.y() * frame.height(), paint);
+            }
+        }
+        for (var point : points) {
+            if (point.visibility().orElse(0f) >= 0.5f) {
+                canvas.drawCircle(point.x() * frame.width(), point.y() * frame.height(), 3.5f, paint);
+            }
+        }
+        posePreview.setImageBitmap(result.preview());
+        posePreview.setVisibility(View.VISIBLE);
+        analysisStatus.setText(getString(R.string.pose_summary, result.detectedCount(),
+                result.frames().size(), frame.timeMs() / 1000.0));
+    }
+
+    private void reportAnalysisError(int generation, int message) {
+        runOnUiThread(() -> {
+            if (generation == analysisGeneration) {
+                analysisStatus.setText(message);
+                analyzeButton.setEnabled(true);
+            }
+        });
+    }
+
+    private void resetAnalysis() {
+        analysisGeneration++;
+        if (analysisJob != null) analysisJob.cancel(true);
+        analyzeButton.setEnabled(true);
+        posePreview.setImageDrawable(null);
+        posePreview.setVisibility(View.GONE);
+        analysisStatus.setVisibility(View.GONE);
     }
 
     private void showError(int message) {
@@ -98,6 +203,13 @@ public final class MainActivity extends Activity {
     protected void onPause() {
         video.pause();
         super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        analysisGeneration++;
+        analysisExecutor.shutdownNow();
+        super.onDestroy();
     }
 
     @Override

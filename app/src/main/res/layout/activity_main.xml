@@ -65,5 +65,29 @@
             android:accessibilityLiveRegion="polite"
             android:textColor="#9A2828"
             android:visibility="gone" />
+
+        <Button
+            android:id="@+id/analyze_video"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/analyze_pose"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/analysis_status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:accessibilityLiveRegion="polite"
+            android:textColor="#142C27"
+            android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/pose_preview"
+            android:layout_width="match_parent"
+            android:layout_height="320dp"
+            android:contentDescription="@string/pose_preview_description"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
     </LinearLayout>
 </ScrollView>

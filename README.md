@@ -27,7 +27,7 @@
 - [x] 1단계: Android 기본 화면, 측면 영상 불러오기 및 재생
 - [x] 설계: 자세 피드백 명세 작성
 - [x] 1.5단계: 촬영 안내와 앱 내 녹화
-- [ ] 2단계: MediaPipe 온디바이스 관절 추정과 타임스탬프 추출
+- [x] 2단계: MediaPipe 온디바이스 관절 추정과 타임스탬프 추출
 - [ ] 3단계: 반복 구간 분리, 깊이·뒤꿈치 피드백과 근거 장면 표시
 - [ ] 4단계: 결과 저장, 이전·현재 촬영 비교, 실기기 확인
 - [ ] 5단계: 선택한 근거 장면과 분석 요약을 사용하는 GPT 채팅
@@ -37,5 +37,9 @@
 Android Studio에서 저장소 폴더를 열고 Gradle 동기화 후 `app`을 실행한다. SDK 36이 필요하다. 앱에서 **영상 불러오기**를 눌러 에뮬레이터나 기기에 저장된 영상을 고른다. 미리보기에서 화면을 탭하면 재생 및 탐색 버튼이 표시된다.
 
 **스쿼트 촬영하기**를 누르면 측면 구도 안내와 후면 카메라 미리보기가 열린다. 카메라 권한을 허용하고 녹화를 누르면 5초 뒤 녹화가 시작된다. 종료 버튼을 누르거나 60초가 지나면 영상을 미리 볼 수 있다. 영상은 소리 없이 앱 내부 임시 저장소에 남는다.
+
+60초 이내의 영상을 연 뒤 **관절 추정하기**를 누르면 MediaPipe Pose Landmarker Lite가 기기에서 약 0.1초 간격으로 영상을 분석한다. 결과에는 감지된 샘플 수와 관절을 그린 첫 감지 장면의 영상 시간이 표시된다. 앱에 모델을 포함하므로 이 단계에는 인터넷 연결이 필요 없다.
+
+모델 출처는 [Google Pose Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker#models)다. 저장소에 포함된 모델은 Google 배포본 [Lite float16 v1](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task)이며, [모델 카드](https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite)와 [Apache 2.0 라이선스](docs/Apache-2.0.txt)를 참고한다.
 
 명령줄 검증은 Windows에서 `.\gradlew.bat :app:assembleDebug :app:lintDebug`를 실행한다.
