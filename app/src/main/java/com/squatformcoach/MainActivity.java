@@ -9,9 +9,11 @@ import android.view.View;
 import android.widget.MediaController;
 import android.widget.TextView;
 import android.widget.VideoView;
+import java.io.File;
 
 public final class MainActivity extends Activity {
     private static final int PICK_VIDEO = 1;
+    private static final int RECORD_VIDEO = 2;
     private static final String VIDEO_URI = "videoUri";
     private static final String VIDEO_POSITION = "videoPosition";
 
@@ -42,6 +44,8 @@ public final class MainActivity extends Activity {
             return true;
         });
         findViewById(R.id.pick_video).setOnClickListener(view -> pickVideo());
+        findViewById(R.id.open_camera).setOnClickListener(view ->
+                startActivityForResult(new Intent(this, CaptureActivity.class), RECORD_VIDEO));
 
         if (savedInstanceState != null) {
             String uri = savedInstanceState.getString(VIDEO_URI);
@@ -68,6 +72,12 @@ public final class MainActivity extends Activity {
         if (requestCode == PICK_VIDEO && resultCode == RESULT_OK && data != null
                 && data.getData() != null) {
             showVideo(data.getData(), 0);
+        }
+        if (requestCode == RECORD_VIDEO && resultCode == RESULT_OK && data != null) {
+            String path = data.getStringExtra(CaptureActivity.EXTRA_RECORDING_PATH);
+            if (path != null) {
+                showVideo(Uri.fromFile(new File(path)), 0);
+            }
         }
     }
 
