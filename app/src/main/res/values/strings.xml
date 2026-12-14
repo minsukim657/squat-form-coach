@@ -26,4 +26,6 @@
     <string name="pose_not_found">자세를 찾지 못했어요. 전신과 발이 잘 보이는 측면 영상으로 다시 시도하세요.</string>
     <string name="pose_too_long">60초 이내의 영상으로 다시 시도하세요.</string>
     <string name="pose_error">관절 추정을 완료하지 못했어요. 다른 영상을 선택해 다시 시도하세요.</string>
+    <string name="pose_decode_error">이 기기에서 영상 장면을 읽지 못했어요. H.264 MP4 영상으로 다시 시도하세요.</string>
+    <string name="pose_decode_partial">읽지 못한 장면이 있어 분석이 일부 구간에만 적용됐어요.</string>
 </resources>

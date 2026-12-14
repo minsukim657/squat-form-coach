@@ -26,7 +26,8 @@ final class PoseVideoAnalyzer {
     private static final int MAX_IMAGE_EDGE = 640;
 
     record Frame(long timeMs, int width, int height, List<NormalizedLandmark> landmarks) {}
-    record Result(List<Frame> frames, int detectedCount, Frame previewFrame, Bitmap preview) {}
+    record Result(List<Frame> frames, int decodedCount, int detectedCount,
+                  Frame previewFrame, Bitmap preview) {}
 
     static final class VideoTooLongException extends IOException {}
 
@@ -69,12 +70,18 @@ final class PoseVideoAnalyzer {
         Frame previewFrame = null;
         Bitmap preview = null;
         int detectedCount = 0;
+        int decodedCount = 0;
+        int consecutiveDecodeFailures = 0;
         for (long timeMs = 0; timeMs < endMs; timeMs += SAMPLE_INTERVAL_MS) {
             if (Thread.currentThread().isInterrupted()) throw new CancellationException();
             Bitmap bitmap = readFrame(retriever, timeMs, scaledWidth, scaledHeight);
             if (bitmap == null) {
+                consecutiveDecodeFailures++;
                 frames.add(new Frame(timeMs, scaledWidth, scaledHeight, Collections.emptyList()));
+                if (consecutiveDecodeFailures >= 3) break;
             } else {
+                decodedCount++;
+                consecutiveDecodeFailures = 0;
                 try (MPImage image = new BitmapImageBuilder(bitmap).build()) {
                     var poses = landmarker.detectForVideo(image, timeMs).landmarks();
                     List<NormalizedLandmark> points = poses.isEmpty()
@@ -97,7 +104,8 @@ final class PoseVideoAnalyzer {
                 progress.accept((int) Math.min(99, (timeMs + SAMPLE_INTERVAL_MS) * 100 / endMs));
             }
         }
-        return new Result(Collections.unmodifiableList(frames), detectedCount, previewFrame, preview);
+        return new Result(Collections.unmodifiableList(frames), decodedCount, detectedCount,
+                previewFrame, preview);
     }
 
     private Bitmap readFrame(MediaMetadataRetriever retriever, long timeMs,

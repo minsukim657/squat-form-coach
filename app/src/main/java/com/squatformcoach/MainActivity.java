@@ -107,6 +107,10 @@ public final class MainActivity extends Activity {
         error.setVisibility(View.GONE);
         video.setVisibility(View.VISIBLE);
         analyzeButton.setVisibility(View.VISIBLE);
+        prepareVideo(uri, positionMillis);
+    }
+
+    private void prepareVideo(Uri uri, int positionMillis) {
         video.setOnPreparedListener(player -> video.seekTo(Math.max(1, positionMillis)));
         video.setVideoURI(uri);
     }
@@ -117,7 +121,8 @@ public final class MainActivity extends Activity {
         Uri source = selectedVideo;
         int generation = analysisGeneration;
         analyzeButton.setEnabled(false);
-        video.pause();
+        int position = video.getCurrentPosition();
+        video.stopPlayback();
         analysisStatus.setVisibility(View.VISIBLE);
         analysisStatus.setText(getString(R.string.pose_progress, 0));
         analysisJob = analysisExecutor.submit(() -> {
@@ -129,23 +134,31 @@ public final class MainActivity extends Activity {
                             }
                         }));
                 runOnUiThread(() -> {
-                    if (generation == analysisGeneration) showPoseResult(result);
+                    if (generation == analysisGeneration) {
+                        prepareVideo(source, position);
+                        showPoseResult(result);
+                    }
                 });
             } catch (PoseVideoAnalyzer.VideoTooLongException e) {
-                reportAnalysisError(generation, R.string.pose_too_long);
+                reportAnalysisError(generation, source, position, R.string.pose_too_long);
             } catch (java.util.concurrent.CancellationException ignored) {
                 // Replacing the video or closing this screen cancels its analysis.
             } catch (IOException | RuntimeException | LinkageError e) {
                 Log.w("SquatFormCoach", "Pose analysis failed", e);
-                reportAnalysisError(generation, R.string.pose_error);
+                reportAnalysisError(generation, source, position, R.string.pose_error);
             }
         });
     }
 
     private void showPoseResult(PoseVideoAnalyzer.Result result) {
         analyzeButton.setEnabled(true);
+        if (result.decodedCount() == 0) {
+            analysisStatus.setText(R.string.pose_decode_error);
+            return;
+        }
         if (result.preview() == null) {
-            analysisStatus.setText(R.string.pose_not_found);
+            analysisStatus.setText(result.decodedCount() < result.frames().size()
+                    ? R.string.pose_decode_error : R.string.pose_not_found);
             return;
         }
 
@@ -174,11 +187,15 @@ public final class MainActivity extends Activity {
         posePreview.setVisibility(View.VISIBLE);
         analysisStatus.setText(getString(R.string.pose_summary, result.detectedCount(),
                 result.frames().size(), frame.timeMs() / 1000.0));
+        if (result.decodedCount() < result.frames().size()) {
+            analysisStatus.append("\n" + getString(R.string.pose_decode_partial));
+        }
     }
 
-    private void reportAnalysisError(int generation, int message) {
+    private void reportAnalysisError(int generation, Uri source, int position, int message) {
         runOnUiThread(() -> {
             if (generation == analysisGeneration) {
+                prepareVideo(source, position);
                 analysisStatus.setText(message);
                 analyzeButton.setEnabled(true);
             }

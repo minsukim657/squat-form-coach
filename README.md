@@ -40,6 +40,8 @@ Android Studio에서 저장소 폴더를 열고 Gradle 동기화 후 `app`을 �
 
 60초 이내의 영상을 연 뒤 **관절 추정하기**를 누르면 MediaPipe Pose Landmarker Lite가 기기에서 약 0.1초 간격으로 영상을 분석한다. 결과에는 감지된 샘플 수와 관절을 그린 첫 감지 장면의 영상 시간이 표시된다. 앱에 모델을 포함하므로 이 단계에는 인터넷 연결이 필요 없다.
 
+영상 프레임을 읽지 못하면 H.264 MP4로 다시 시도한다. 일부 장면만 읽힌 경우 결과 화면에서 분석 범위가 제한됐음을 알린다. 에뮬레이터에서 확인한 실행 결과는 [제출 체크리스트](docs/submission.md)에 기록했다.
+
 모델 출처는 [Google Pose Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker#models)다. 저장소에 포함된 모델은 Google 배포본 [Lite float16 v1](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task)이며, [모델 카드](https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite)와 [Apache 2.0 라이선스](docs/Apache-2.0.txt)를 참고한다.
 
 명령줄 검증은 Windows에서 `.\gradlew.bat :app:assembleDebug :app:lintDebug`를 실행한다.
