@@ -89,5 +89,11 @@
             android:contentDescription="@string/pose_preview_description"
             android:scaleType="fitCenter"
             android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/repetition_results"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
     </LinearLayout>
 </ScrollView>

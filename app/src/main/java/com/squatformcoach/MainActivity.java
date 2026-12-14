@@ -10,6 +10,8 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.widget.ImageView;
+import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.MediaController;
 import android.widget.TextView;
 import android.widget.VideoView;
@@ -31,6 +33,7 @@ public final class MainActivity extends Activity {
     private View analyzeButton;
     private ImageView posePreview;
     private TextView analysisStatus;
+    private LinearLayout repetitionResults;
     private final ExecutorService analysisExecutor = Executors.newSingleThreadExecutor();
     private Future<?> analysisJob;
     private int analysisGeneration;
@@ -51,6 +54,7 @@ public final class MainActivity extends Activity {
         analyzeButton = findViewById(R.id.analyze_video);
         posePreview = findViewById(R.id.pose_preview);
         analysisStatus = findViewById(R.id.analysis_status);
+        repetitionResults = findViewById(R.id.repetition_results);
         analyzeButton.setOnClickListener(view -> analyzeVideo());
         MediaController controls = new MediaController(this);
         controls.setAnchorView(video);
@@ -190,6 +194,23 @@ public final class MainActivity extends Activity {
         if (result.decodedCount() < result.frames().size()) {
             analysisStatus.append("\n" + getString(R.string.pose_decode_partial));
         }
+        var repetitions = SquatRepetitions.find(result.frames());
+        analysisStatus.append("\n" + getString(R.string.repetition_count, repetitions.size()));
+        if (repetitions.isEmpty()) analysisStatus.append("\n" + getString(R.string.repetition_none));
+        for (int index = 0; index < repetitions.size(); index++) {
+            var repetition = repetitions.get(index);
+            Button button = new Button(this);
+            button.setText(getString(R.string.repetition_bottom, index + 1,
+                    repetition.bottomMs() / 1000.0));
+            button.setOnClickListener(view -> {
+                video.pause();
+                video.seekTo((int) repetition.bottomMs());
+                findViewById(R.id.screen).post(() ->
+                        ((android.widget.ScrollView) findViewById(R.id.screen))
+                                .smoothScrollTo(0, video.getTop()));
+            });
+            repetitionResults.addView(button);
+        }
     }
 
     private void reportAnalysisError(int generation, Uri source, int position, int message) {
@@ -204,6 +225,7 @@ public final class MainActivity extends Activity {
 
     private void resetAnalysis() {
         analysisGeneration++;
+        repetitionResults.removeAllViews();
         if (analysisJob != null) analysisJob.cancel(true);
         analyzeButton.setEnabled(true);
         posePreview.setImageDrawable(null);

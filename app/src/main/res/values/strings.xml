@@ -28,4 +28,7 @@
     <string name="pose_error">관절 추정을 완료하지 못했어요. 다른 영상을 선택해 다시 시도하세요.</string>
     <string name="pose_decode_error">이 기기에서 영상 장면을 읽지 못했어요. H.264 MP4 영상으로 다시 시도하세요.</string>
     <string name="pose_decode_partial">읽지 못한 장면이 있어 분석이 일부 구간에만 적용됐어요.</string>
+    <string name="repetition_count">완료된 반복 %1$d회</string>
+    <string name="repetition_none">선 자세로 시작해 다시 선 자세로 끝나는 동작이 영상에 들어오게 촬영해 주세요.</string>
+    <string name="repetition_bottom">%1$d번째 반복 최저점 · %2$.1f초 보기</string>
 </resources>
