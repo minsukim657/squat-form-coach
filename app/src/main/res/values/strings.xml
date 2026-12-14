@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">스쿼트 자세 코치</string>
+    <string name="video_guide">어깨부터 발과 바닥까지 보이도록 옆에서 찍은 영상을 선택하세요.</string>
+    <string name="pick_video">영상 불러오기</string>
+    <string name="video_error">영상을 재생할 수 없어요. 다른 영상을 선택해 주세요.</string>
+    <string name="picker_error">파일 선택 화면을 열 수 없어요.</string>
+</resources>
