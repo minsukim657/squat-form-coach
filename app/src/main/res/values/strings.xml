@@ -36,4 +36,9 @@
     <string name="depth_borderline">%1$d번째 반복 깊이 · 판정 보류. 평행에 가깝거나 주변 장면의 측정값이 일치하지 않아요.</string>
     <string name="depth_unreadable">%1$d번째 반복 깊이 · 판정 보류. 골반과 무릎이 잘 보이도록 옆에서 다시 촬영해 주세요.</string>
     <string name="depth_angle">영상 수평 대비 골반–무릎 각도 %1$+.1f° (양수는 골반이 더 높음) · Myer 외(2014) 참고</string>
+    <string name="heel_review">뒤꿈치 · 확인할 장면이 있어요. 두 장면을 비교해 밑창과 바닥 사이에 틈이 보이는지 확인해 보세요.</string>
+    <string name="heel_no_signal">뒤꿈치 · 뚜렷한 들림 신호가 없어요. 바닥 접촉 여부는 영상에서 확인해 주세요.</string>
+    <string name="heel_unreadable">뒤꿈치 · 판정 보류. 휴대폰을 고정하고 발끝, 뒤꿈치, 바닥이 모두 보이도록 옆에서 촬영해 주세요.</string>
+    <string name="heel_baseline">선 자세 · %1$.1f초 보기</string>
+    <string name="heel_evidence">뒤꿈치 확인 장면 · %1$.1f초 보기</string>
 </resources>

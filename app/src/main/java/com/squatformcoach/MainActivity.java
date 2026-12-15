@@ -212,18 +212,35 @@ public final class MainActivity extends Activity {
                 feedback.append("\n" + getString(R.string.depth_angle, depth.angle()));
             }
             repetitionResults.addView(feedback);
-            Button button = new Button(this);
-            button.setText(getString(R.string.repetition_bottom, index + 1,
-                    repetition.bottomMs() / 1000.0));
-            button.setOnClickListener(view -> {
-                video.pause();
-                video.seekTo((int) repetition.bottomMs());
-                findViewById(R.id.screen).post(() ->
-                        ((android.widget.ScrollView) findViewById(R.id.screen))
-                                .smoothScrollTo(0, video.getTop()));
+            addEvidenceButton(getString(R.string.repetition_bottom, index + 1,
+                    repetition.bottomMs() / 1000.0), repetition.bottomMs());
+            var heel = SquatHeel.assess(result.frames(), repetition);
+            TextView heelFeedback = new TextView(this);
+            heelFeedback.setText(switch (heel.status()) {
+                case REVIEW -> R.string.heel_review;
+                case NO_SIGNAL -> R.string.heel_no_signal;
+                case UNREADABLE -> R.string.heel_unreadable;
             });
-            repetitionResults.addView(button);
+            repetitionResults.addView(heelFeedback);
+            if (heel.status() == SquatHeel.Status.REVIEW) {
+                addEvidenceButton(getString(R.string.heel_baseline, repetition.startMs() / 1000.0),
+                        repetition.startMs());
+                addEvidenceButton(getString(R.string.heel_evidence, heel.evidenceMs() / 1000.0),
+                        heel.evidenceMs());
+            }
         }
+    }
+
+    private void addEvidenceButton(String label, long timeMs) {
+        Button button = new Button(this);
+        button.setText(label);
+        button.setOnClickListener(view -> {
+            video.pause();
+            video.seekTo((int) timeMs);
+            android.widget.ScrollView screen = findViewById(R.id.screen);
+            screen.smoothScrollTo(0, video.getTop());
+        });
+        repetitionResults.addView(button);
     }
 
     private void reportAnalysisError(int generation, Uri source, int position, int message) {
