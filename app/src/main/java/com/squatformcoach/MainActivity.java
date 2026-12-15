@@ -238,11 +238,14 @@ public final class MainActivity extends Activity {
                 case UNREADABLE -> R.string.heel_unreadable;
             });
             repetitionResults.addView(heelFeedback);
+            String chatContext = feedback.getText() + "\n" + heelFeedback.getText();
+            addChatButton(source, repetition.bottomMs(), chatContext);
             if (heel.status() == SquatHeel.Status.REVIEW) {
                 addEvidenceButton(getString(R.string.heel_baseline, repetition.startMs() / 1000.0),
                         repetition.startMs());
                 addEvidenceButton(getString(R.string.heel_evidence, heel.evidenceMs() / 1000.0),
                         heel.evidenceMs());
+                addChatButton(source, heel.evidenceMs(), chatContext);
             }
         }
         if (!repetitions.isEmpty()) {
@@ -314,6 +317,17 @@ public final class MainActivity extends Activity {
             video.seekTo((int) timeMs);
             android.widget.ScrollView screen = findViewById(R.id.screen);
             screen.smoothScrollTo(0, video.getTop());
+        });
+        repetitionResults.addView(button);
+    }
+
+    private void addChatButton(Uri source, long timeMs, String context) {
+        Button button = new Button(this);
+        button.setText(getString(R.string.chat_open, timeMs / 1000.0));
+        button.setOnClickListener(view -> {
+            video.pause();
+            CoachChat.show(this, analysisExecutor, source, timeMs,
+                    getString(R.string.chat_frame_context, timeMs / 1000.0) + "\n" + context);
         });
         repetitionResults.addView(button);
     }

@@ -1,0 +1,80 @@
+import argparse
+import json
+import os
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.request import Request, urlopen
+
+
+class ChatHandler(BaseHTTPRequestHandler):
+    def reply(self, status, body):
+        payload = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(payload)))
+        self.end_headers()
+        self.wfile.write(payload)
+
+    def do_POST(self):
+        if self.path != "/chat":
+            return self.reply(404, {})
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+            if not 0 < size <= 1_000_000:
+                return self.reply(413, {})
+            body = json.loads(self.rfile.read(size))
+            question, context, image = (body[name] for name in ("question", "context", "image"))
+            if not all(isinstance(value, str) for value in (question, context, image)):
+                return self.reply(400, {})
+            if not question.strip() or len(question) > 500 or len(context) > 2500 or not image:
+                return self.reply(400, {})
+        except (ValueError, KeyError, TypeError):
+            return self.reply(400, {})
+
+        if self.server.mock:
+            return self.reply(200, {"answer": "[연결 테스트] 질문, 분석 요약, 선택 장면을 받았어요."})
+
+        payload = {
+            "model": self.server.model,
+            "store": False,
+            "max_output_tokens": 500,
+            "instructions": (
+                "한국어로 운동 초보자에게 간결하게 답한다. 앱의 분석과 이미지에서 확인되는 관찰을 "
+                "구분한다. 정지 영상 하나로 움직임이나 바닥 접촉을 확정하지 않는다. "
+                "판정 보류를 존중하며 부상, 통증 원인이나 신체 구조를 진단하지 않는다. "
+                "앱 입력에 없는 수치나 논문을 지어내지 않는다."
+            ),
+            "input": [{"role": "user", "content": [
+                {"type": "input_text", "text": f"앱 요약 및 이전 대화\n{context}\n\n질문\n{question}"},
+                {"type": "input_image", "image_url": "data:image/jpeg;base64," + image},
+            ]}],
+        }
+        request = Request(
+            "https://api.openai.com/v1/responses",
+            data=json.dumps(payload).encode(),
+            headers={"Authorization": f"Bearer {self.server.key}", "Content-Type": "application/json"},
+        )
+        try:
+            with urlopen(request, timeout=40) as response:
+                result = json.load(response)
+            answer = "\n".join(
+                part["text"] for item in result.get("output", [])
+                if item.get("type") == "message"
+                for part in item.get("content", []) if part.get("type") == "output_text"
+            ).strip()
+        except (OSError, ValueError, KeyError):
+            return self.reply(502, {})
+        self.reply(200 if answer else 502, {"answer": answer})
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--mock", action="store_true", help="Test locally without calling OpenAI")
+    args = parser.parse_args()
+    key = os.environ.get("OPENAI_API_KEY")
+    if not args.mock and not key:
+        parser.error("Set OPENAI_API_KEY in the server environment.")
+    with HTTPServer(("127.0.0.1", 8765), ChatHandler) as server:
+        server.mock = args.mock
+        server.key = key
+        server.model = os.environ.get("OPENAI_MODEL", "gpt-4.1-mini")
+        server.serve_forever()

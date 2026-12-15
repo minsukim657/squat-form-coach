@@ -56,4 +56,14 @@
     <string name="history_line">%1$s · %2$s → %3$s (%4$s)</string>
     <string name="history_conditions">판정을 보류한 반복은 항목별 집계에서 제외해요. 같은 촬영 각도와 중량에서 찍은 영상을 비교해 주세요.</string>
     <string name="history_save_error">비교 기록을 저장하지 못했어요.</string>
+    <string name="chat_open">%1$.1f초 장면에 대해 질문하기</string>
+    <string name="chat_title">스쿼트 코치 채팅</string>
+    <string name="chat_notice">전송하면 %1$.1f초 장면 한 장과 분석 요약, 최근 대화가 PC를 거쳐 GPT에 전달돼요.</string>
+    <string name="chat_image">전송할 영상 장면</string>
+    <string name="chat_hint">이 장면에서 무엇을 확인하면 될까요?</string>
+    <string name="chat_send">전송</string>
+    <string name="chat_error">답변을 받지 못했어요. USB 연결과 PC 서버를 확인해 주세요.</string>
+    <string name="chat_frame_error">이 장면을 영상에서 읽지 못했어요.</string>
+    <string name="chat_turn">%1$s\n나: %2$s\n코치: %3$s\n</string>
+    <string name="chat_frame_context">선택한 장면: %1$.1f초</string>
 </resources>

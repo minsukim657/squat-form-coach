@@ -15,9 +15,22 @@
 
 [자세 피드백 명세](docs/form-feedback.md)에 논문의 항목, 앱의 측정 방법, 사용자 문구, 판정 보류 조건을 기록한다.
 
-## 확장: 분석 결과에 대해 질문하기
+## 분석 결과에 대해 질문하기
 
-온디바이스 분석을 먼저 완성한다. 채팅에서는 사용자가 선택한 근거 이미지와 시간, 분석 요약, 질문을 서버를 통해 OpenAI API에 전달한다. 원본 영상은 기기에 보관하고 API 키는 서버에만 둔다.
+반복 분석 아래의 **장면에 대해 질문하기**에서 전송할 이미지를 확인할 수 있다. **전송**을 누르면 장면 한 장, 시간, 분석 요약, 질문과 최근 대화를 Windows PC의 서버를 통해 OpenAI Responses API에 전달한다. 원본 영상은 기기에 보관하고 API 키는 PC 서버 환경에만 둔다.
+
+휴대폰에서 USB 디버깅을 켜고 PC에 연결한 뒤 디버깅 허용 메시지를 확인한다. Android Studio로 앱을 설치하고 프로젝트 폴더의 PowerShell에서 다음 명령으로 포트를 연결한다. 에뮬레이터도 동시에 켜져 있다면 `adb devices`에 표시되는 휴대폰 일련번호로 `-d` 대신 `-s <일련번호>`를 지정할 수 있다.
+
+```powershell
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" -d reverse tcp:8765 tcp:8765
+python server/chat.py --mock
+```
+
+테스트 모드에서는 연결 확인 메시지가 표시된다. 실제 응답을 받으려면 테스트 서버를 종료하고, OpenAI Platform에서 발급한 프로젝트 키를 Windows 사용자 환경 변수 `OPENAI_API_KEY`에 등록한다. 새 PowerShell에서 아래 명령을 실행한다. 서버는 PC의 루프백 주소에서 실행된다.
+
+```powershell
+python server/chat.py
+```
 
 ## 진행 기록
 
@@ -33,7 +46,8 @@
 - [x] 3.3단계: 뒤꿈치 확인 안내와 근거 시점 표시
 - [x] 4단계: 결과 저장과 이전·현재 촬영 비교
 - [ ] Android 실기기 확인
-- [ ] 5단계: 선택한 근거 장면과 분석 요약을 사용하는 GPT 채팅
+- [x] 5단계: 선택한 근거 장면과 분석 요약을 전송하는 채팅 및 PC 서버
+- [ ] Android 휴대폰에서 실제 OpenAI 답변 검증
 
 ## 실행
 
