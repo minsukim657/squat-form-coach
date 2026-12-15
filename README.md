@@ -31,7 +31,8 @@
 - [x] 3.1단계: 반복 구간 분리와 최저점 탐색
 - [x] 3.2단계: 반복별 깊이 피드백과 근거 시점 표시
 - [x] 3.3단계: 뒤꿈치 확인 안내와 근거 시점 표시
-- [ ] 4단계: 결과 저장, 이전·현재 촬영 비교, 실기기 확인
+- [x] 4단계: 결과 저장과 이전·현재 촬영 비교
+- [ ] Android 실기기 확인
 - [ ] 5단계: 선택한 근거 장면과 분석 요약을 사용하는 GPT 채팅
 
 ## 실행
@@ -45,6 +46,8 @@ Android Studio에서 저장소 폴더를 열고 Gradle 동기화 후 `app`을 �
 영상 프레임을 읽지 못하면 H.264 MP4로 다시 시도한다. 일부 장면만 읽힌 경우 결과 화면에서 분석 범위가 제한됐음을 알린다. 에뮬레이터에서 확인한 실행 결과는 [제출 체크리스트](docs/submission.md)에 기록했다.
 
 분석 결과에서 완료된 반복 횟수를 볼 수 있다. 각 반복의 **최저점 보기**를 누르면 무릎이 가장 많이 굽혀진 시점으로 이동한다. 무릎 각도 155° 이상에서 시작해 125° 이하까지 굽혔다가 155° 이상으로 돌아오는 구간을 1회로 집계한다. 이 각도는 반복을 구분하기 위한 앱의 초기 설정이다.
+
+결과 아래의 **비교 기록에 저장**으로 최근 두 영상의 결과 요약을 기기에 보관한다. 다른 영상을 분석하면 직전 기록과 평행 깊이 도달 비율 및 뒤꿈치 확인 장면 비율을 비교한다. 항목마다 비교에 사용한 반복 수를 표시하고 판정 보류는 분모에서 제외한다. 같은 파일을 다시 저장하면 직전 기록을 중복 추가하지 않는다.
 
 모델 출처는 [Google Pose Landmarker](https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker#models)다. 저장소에 포함된 모델은 Google 배포본 [Lite float16 v1](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task)이며, [모델 카드](https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite)와 [Apache 2.0 라이선스](docs/Apache-2.0.txt)를 참고한다.
 

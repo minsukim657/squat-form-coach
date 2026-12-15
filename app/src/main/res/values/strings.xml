@@ -41,4 +41,19 @@
     <string name="heel_unreadable">뒤꿈치 · 판정 보류. 휴대폰을 고정하고 발끝, 뒤꿈치, 바닥이 모두 보이도록 옆에서 촬영해 주세요.</string>
     <string name="heel_baseline">선 자세 · %1$.1f초 보기</string>
     <string name="heel_evidence">뒤꿈치 확인 장면 · %1$.1f초 보기</string>
+    <string name="history_save">비교 기록에 저장</string>
+    <string name="history_saved">기기에 저장된 기록</string>
+    <string name="history_first">완료된 반복 %1$d회. 다른 영상을 분석하면 저장된 기록과 비교할 수 있어요.</string>
+    <string name="history_title">이전과 현재 비교 · 완료된 반복 %1$d회 → %2$d회</string>
+    <string name="history_depth">평행 깊이에 도달한 반복</string>
+    <string name="history_heel">뒤꿈치 확인이 필요한 반복</string>
+    <string name="history_fraction">%1$d/%2$d회</string>
+    <string name="history_unscored">판정 가능한 반복 없음</string>
+    <string name="history_unavailable">비교 보류</string>
+    <string name="history_equal">같은 비율</string>
+    <string name="history_up">비율 증가</string>
+    <string name="history_down">비율 감소</string>
+    <string name="history_line">%1$s · %2$s → %3$s (%4$s)</string>
+    <string name="history_conditions">판정을 보류한 반복은 항목별 집계에서 제외해요. 같은 촬영 각도와 중량에서 찍은 영상을 비교해 주세요.</string>
+    <string name="history_save_error">비교 기록을 저장하지 못했어요.</string>
 </resources>

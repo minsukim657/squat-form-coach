@@ -34,6 +34,9 @@ public final class MainActivity extends Activity {
     private ImageView posePreview;
     private TextView analysisStatus;
     private LinearLayout repetitionResults;
+    private TextView comparison;
+    private Button saveResult;
+    private AnalysisHistory history;
     private final ExecutorService analysisExecutor = Executors.newSingleThreadExecutor();
     private Future<?> analysisJob;
     private int analysisGeneration;
@@ -55,6 +58,10 @@ public final class MainActivity extends Activity {
         posePreview = findViewById(R.id.pose_preview);
         analysisStatus = findViewById(R.id.analysis_status);
         repetitionResults = findViewById(R.id.repetition_results);
+        comparison = findViewById(R.id.comparison);
+        saveResult = findViewById(R.id.save_result);
+        history = new AnalysisHistory(this);
+        showHistory();
         analyzeButton.setOnClickListener(view -> analyzeVideo());
         MediaController controls = new MediaController(this);
         controls.setAnchorView(video);
@@ -140,7 +147,7 @@ public final class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     if (generation == analysisGeneration) {
                         prepareVideo(source, position);
-                        showPoseResult(result);
+                        showPoseResult(result, source);
                     }
                 });
             } catch (PoseVideoAnalyzer.VideoTooLongException e) {
@@ -154,7 +161,7 @@ public final class MainActivity extends Activity {
         });
     }
 
-    private void showPoseResult(PoseVideoAnalyzer.Result result) {
+    private void showPoseResult(PoseVideoAnalyzer.Result result, Uri source) {
         analyzeButton.setEnabled(true);
         if (result.decodedCount() == 0) {
             analysisStatus.setText(R.string.pose_decode_error);
@@ -197,9 +204,16 @@ public final class MainActivity extends Activity {
         var repetitions = SquatRepetitions.find(result.frames());
         analysisStatus.append("\n" + getString(R.string.repetition_count, repetitions.size()));
         if (repetitions.isEmpty()) analysisStatus.append("\n" + getString(R.string.repetition_none));
+        int depthMet = 0;
+        int depthScored = 0;
+        int heelReview = 0;
+        int heelScored = 0;
         for (int index = 0; index < repetitions.size(); index++) {
             var repetition = repetitions.get(index);
             var depth = SquatDepth.assess(result.frames(), repetition);
+            if (depth.status() == SquatDepth.Status.MEETS) depthMet++;
+            if (depth.status() == SquatDepth.Status.MEETS
+                    || depth.status() == SquatDepth.Status.HIGH) depthScored++;
             TextView feedback = new TextView(this);
             int message = switch (depth.status()) {
                 case MEETS -> R.string.depth_meets;
@@ -215,6 +229,8 @@ public final class MainActivity extends Activity {
             addEvidenceButton(getString(R.string.repetition_bottom, index + 1,
                     repetition.bottomMs() / 1000.0), repetition.bottomMs());
             var heel = SquatHeel.assess(result.frames(), repetition);
+            if (heel.status() == SquatHeel.Status.REVIEW) heelReview++;
+            if (heel.status() != SquatHeel.Status.UNREADABLE) heelScored++;
             TextView heelFeedback = new TextView(this);
             heelFeedback.setText(switch (heel.status()) {
                 case REVIEW -> R.string.heel_review;
@@ -229,6 +245,65 @@ public final class MainActivity extends Activity {
                         heel.evidenceMs());
             }
         }
+        if (!repetitions.isEmpty()) {
+            var summary = new AnalysisHistory.Summary(source.toString(), repetitions.size(),
+                    depthMet, depthScored, heelReview, heelScored);
+            var saved = history.read();
+            var baseline = saved.latest();
+            if (baseline != null && baseline.source().equals(summary.source())) {
+                baseline = saved.previous();
+            }
+            showComparison(baseline, summary);
+            saveResult.setVisibility(View.VISIBLE);
+            saveResult.setOnClickListener(view -> {
+                try {
+                    history.save(summary, history.read());
+                    showHistory();
+                    saveResult.setVisibility(View.GONE);
+                    saveResult.setOnClickListener(null);
+                } catch (org.json.JSONException e) {
+                    showError(R.string.history_save_error);
+                }
+            });
+        }
+    }
+
+    private void showHistory() {
+        var saved = history.read();
+        if (saved.latest() == null) {
+            comparison.setVisibility(View.GONE);
+            return;
+        }
+        showComparison(saved.previous(), saved.latest());
+        comparison.setText(getString(R.string.history_saved) + "\n" + comparison.getText());
+    }
+
+    private void showComparison(AnalysisHistory.Summary previous, AnalysisHistory.Summary current) {
+        comparison.setVisibility(View.VISIBLE);
+        if (previous == null) {
+            comparison.setText(getString(R.string.history_first, current.total()));
+            return;
+        }
+        comparison.setText(getString(R.string.history_title, previous.total(), current.total()));
+        appendComparison(R.string.history_depth, previous.depthMet(), previous.depthScored(),
+                current.depthMet(), current.depthScored());
+        appendComparison(R.string.history_heel, previous.heelReview(), previous.heelScored(),
+                current.heelReview(), current.heelScored());
+        comparison.append("\n" + getString(R.string.history_conditions));
+    }
+
+    private void appendComparison(int label, int before, int beforeTotal, int after, int afterTotal) {
+        String previous = beforeTotal == 0 ? getString(R.string.history_unscored)
+                : getString(R.string.history_fraction, before, beforeTotal);
+        String current = afterTotal == 0 ? getString(R.string.history_unscored)
+                : getString(R.string.history_fraction, after, afterTotal);
+        int direction = Integer.compare(after * beforeTotal, before * afterTotal);
+        int change = R.string.history_equal;
+        if (beforeTotal == 0 || afterTotal == 0) change = R.string.history_unavailable;
+        else if (direction > 0) change = R.string.history_up;
+        else if (direction < 0) change = R.string.history_down;
+        comparison.append("\n" + getString(R.string.history_line, getString(label), previous,
+                current, getString(change)));
     }
 
     private void addEvidenceButton(String label, long timeMs) {
@@ -255,6 +330,9 @@ public final class MainActivity extends Activity {
 
     private void resetAnalysis() {
         analysisGeneration++;
+        saveResult.setVisibility(View.GONE);
+        saveResult.setOnClickListener(null);
+        showHistory();
         repetitionResults.removeAllViews();
         if (analysisJob != null) analysisJob.cancel(true);
         analyzeButton.setEnabled(true);

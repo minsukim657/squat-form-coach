@@ -95,5 +95,20 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/comparison"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:textColor="#142C27"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/save_result"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/history_save"
+            android:visibility="gone" />
     </LinearLayout>
 </ScrollView>
