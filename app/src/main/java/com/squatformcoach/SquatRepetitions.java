@@ -9,7 +9,7 @@ final class SquatRepetitions {
     private static final double BENT_ANGLE = 125;
     private static final float MIN_VISIBILITY = 0.5f;
 
-    record Repetition(long startMs, long bottomMs, long endMs) {}
+    record Repetition(long startMs, long bottomMs, long endMs, int side) {}
 
     static List<Repetition> find(List<PoseVideoAnalyzer.Frame> frames) {
         List<Repetition> repetitions = new ArrayList<>();
@@ -31,7 +31,7 @@ final class SquatRepetitions {
             }
             if (angle >= STANDING_ANGLE) {
                 if (bottomMs >= 0) {
-                    repetitions.add(new Repetition(standingMs, bottomMs, frame.timeMs()));
+                    repetitions.add(new Repetition(standingMs, bottomMs, frame.timeMs(), side));
                 }
                 standingMs = frame.timeMs();
                 bottomMs = -1;

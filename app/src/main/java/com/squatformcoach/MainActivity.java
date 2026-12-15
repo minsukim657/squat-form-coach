@@ -199,6 +199,19 @@ public final class MainActivity extends Activity {
         if (repetitions.isEmpty()) analysisStatus.append("\n" + getString(R.string.repetition_none));
         for (int index = 0; index < repetitions.size(); index++) {
             var repetition = repetitions.get(index);
+            var depth = SquatDepth.assess(result.frames(), repetition);
+            TextView feedback = new TextView(this);
+            int message = switch (depth.status()) {
+                case MEETS -> R.string.depth_meets;
+                case HIGH -> R.string.depth_high;
+                case BORDERLINE -> R.string.depth_borderline;
+                case UNREADABLE -> R.string.depth_unreadable;
+            };
+            feedback.setText(getString(message, index + 1));
+            if (Double.isFinite(depth.angle())) {
+                feedback.append("\n" + getString(R.string.depth_angle, depth.angle()));
+            }
+            repetitionResults.addView(feedback);
             Button button = new Button(this);
             button.setText(getString(R.string.repetition_bottom, index + 1,
                     repetition.bottomMs() / 1000.0));

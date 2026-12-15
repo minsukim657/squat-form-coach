@@ -31,4 +31,9 @@
     <string name="repetition_count">완료된 반복 %1$d회</string>
     <string name="repetition_none">선 자세로 시작해 다시 선 자세로 끝나는 동작이 영상에 들어오게 촬영해 주세요.</string>
     <string name="repetition_bottom">%1$d번째 반복 최저점 · %2$.1f초 보기</string>
+    <string name="depth_meets">%1$d번째 반복 깊이 · 평행 기준에 도달했어요.</string>
+    <string name="depth_high">%1$d번째 반복 깊이 · 최저점에서 골반이 무릎보다 높게 보였어요. 아래 장면에서 깊이를 확인해 보세요.</string>
+    <string name="depth_borderline">%1$d번째 반복 깊이 · 판정 보류. 평행에 가깝거나 주변 장면의 측정값이 일치하지 않아요.</string>
+    <string name="depth_unreadable">%1$d번째 반복 깊이 · 판정 보류. 골반과 무릎이 잘 보이도록 옆에서 다시 촬영해 주세요.</string>
+    <string name="depth_angle">영상 수평 대비 골반–무릎 각도 %1$+.1f° (양수는 골반이 더 높음) · Myer 외(2014) 참고</string>
 </resources>
