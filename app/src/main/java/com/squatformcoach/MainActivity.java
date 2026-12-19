@@ -214,12 +214,28 @@ public final class MainActivity extends Activity {
         int depthMet = 0;
         int depthScored = 0;
         int nearParallel = 0;
+        double shallowest = Double.NEGATIVE_INFINITY;
+        double deepest = Double.POSITIVE_INFINITY;
+        int shallowestRep = 0;
+        int deepestRep = 0;
         int heelReview = 0;
         int heelScored = 0;
         for (int index = 0; index < repetitions.size(); index++) {
             var repetition = repetitions.get(index);
             LinearLayout card = repetitionCard(index + 1);
             var depth = SquatDepth.assess(result.frames(), repetition);
+            if (depth.status() == SquatDepth.Status.HIGH
+                    || depth.status() == SquatDepth.Status.MEETS
+                    || depth.status() == SquatDepth.Status.NEAR_PARALLEL) {
+                if (depth.angle() > shallowest) {
+                    shallowest = depth.angle();
+                    shallowestRep = index + 1;
+                }
+                if (depth.angle() < deepest) {
+                    deepest = depth.angle();
+                    deepestRep = index + 1;
+                }
+            }
             if (depth.status() == SquatDepth.Status.MEETS) depthMet++;
             if (depth.status() == SquatDepth.Status.NEAR_PARALLEL) nearParallel++;
             if (depth.status() == SquatDepth.Status.MEETS
@@ -276,7 +292,8 @@ public final class MainActivity extends Activity {
             }
         }
         if (!repetitions.isEmpty()) {
-            showCoaching(depthScored - depthMet, depthMet, nearParallel, heelReview);
+            showCoaching(depthScored - depthMet, depthMet, nearParallel, heelReview,
+                    shallowest - deepest, shallowestRep, deepestRep);
             var summary = new AnalysisHistory.Summary(source.toString(), repetitions.size(),
                     depthMet, depthScored, heelReview, heelScored);
             var saved = history.read();
@@ -299,7 +316,8 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void showCoaching(int shallow, int meets, int nearParallel, int heelReview) {
+    private void showCoaching(int shallow, int meets, int nearParallel, int heelReview,
+            double depthSpread, int shallowestRep, int deepestRep) {
         LinearLayout coaching = findViewById(R.id.coaching);
         TextView title = resultText();
         title.setText(R.string.coaching_title);
@@ -314,6 +332,10 @@ public final class MainActivity extends Activity {
         } else if (heelReview > 0) {
             observation.setText(getString(R.string.coaching_heel, heelReview));
             next.setText(R.string.coaching_try_heel);
+        } else if (depthSpread >= 5) {
+            observation.setText(getString(R.string.coaching_depth_spread,
+                    shallowestRep, deepestRep, depthSpread));
+            next.setText(getString(R.string.coaching_match_depth, deepestRep));
         } else if (nearParallel > 0) {
             observation.setText(getString(R.string.coaching_near, nearParallel));
             next.setText(R.string.coaching_try_consistency);

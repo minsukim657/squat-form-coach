@@ -56,6 +56,8 @@
     <string name="coaching_heel">%1$d회에서 뒤꿈치가 발끝에 비해 올라가는 움직임이 잡혔어요.</string>
     <string name="coaching_try_heel">다음에는 맨몸으로 내려가는 동안 발바닥 전체가 바닥에 닿는 느낌에 집중해 보세요. 다시 찍고 뒤꿈치를 확인해야 하는 장면이 줄었는지 비교해요.</string>
     <string name="coaching_near">이번 영상에서 %1$d회는 최저점의 골반과 무릎 높이가 비슷했어요.</string>
+    <string name="coaching_depth_spread">이 영상에서는 %1$d회차가 %2$d회차보다 얕게 보였어요. 두 최저점의 골반–무릎 선 기울기는 약 %3$.0f° 차이였어요.</string>
+    <string name="coaching_match_depth">편하게 수행한 깊이라면 %1$d회차의 최저점 장면을 기준으로 삼아 보세요. 다음 세트에서는 같은 각도로 찍어 가장 얕은 반복과 가장 깊은 반복의 차이가 줄었는지 확인해요.</string>
     <string name="coaching_met">이번 영상에서 %1$d회는 평행 깊이 기준에 도달했어요.</string>
     <string name="coaching_try_consistency">다음에는 한 번 더 깊게 내려가기보다, 편한 깊이에서 매 반복의 최저점을 비슷하게 맞춰 보세요. 다음 영상에서는 반복별 깊이 결과가 얼마나 일정한지 확인해요.</string>
     <string name="coaching_unclear">이번 영상에서는 깊이와 뒤꿈치에 대해 방향을 정할 만큼 뚜렷한 신호가 없었어요.</string>
