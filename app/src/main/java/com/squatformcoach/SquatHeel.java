@@ -9,7 +9,7 @@ final class SquatHeel {
     private static final double MIN_HEEL_RISE = 0.20;
     private static final int REQUIRED_SAMPLES = 3;
 
-    enum Status { REVIEW, NO_SIGNAL, BOTTOM_NO_SIGNAL, UNREADABLE }
+    enum Status { REVIEW, NO_SIGNAL, BOTTOM_NO_SIGNAL, LANDMARK_SHIFT, UNREADABLE }
 
     record Result(Status status, long evidenceMs, long baselineMs) {}
     private record Foot(double heelY, double toeX, double toeY, double length) {}
@@ -53,7 +53,8 @@ final class SquatHeel {
         standing.sort(Double::compare);
         bottom.sort(Double::compare);
         double rise = standing.get(standing.size() / 2) - bottom.get(bottom.size() / 2);
-        if (rise >= 0.25) return new Result(Status.REVIEW, evidenceMs, baselineMs);
+        // Relative foot tilt alone can change while the heel remains on the floor.
+        if (rise >= 0.25) return new Result(Status.LANDMARK_SHIFT, evidenceMs, baselineMs);
         if (Math.abs(rise) <= 0.10) {
             return new Result(Status.BOTTOM_NO_SIGNAL, evidenceMs, baselineMs);
         }
@@ -90,7 +91,9 @@ final class SquatHeel {
             usable++;
             if (Math.abs(time - rep.bottomMs()) <= 100) bottomReadable = true;
             double rise = (baseline.heelY - baseline.toeY) - (foot.heelY - foot.toeY);
-            if (rise < baseline.length * MIN_HEEL_RISE) {
+            double heelRise = baseline.heelY - foot.heelY;
+            if (rise < baseline.length * MIN_HEEL_RISE
+                    || heelRise < baseline.length * MIN_HEEL_RISE) {
                 consecutive = 0;
                 continue;
             }

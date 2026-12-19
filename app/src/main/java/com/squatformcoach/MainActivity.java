@@ -268,6 +268,7 @@ public final class MainActivity extends Activity {
                 case REVIEW -> R.string.heel_review;
                 case NO_SIGNAL -> R.string.heel_no_signal;
                 case BOTTOM_NO_SIGNAL -> R.string.heel_bottom_no_signal;
+                case LANDMARK_SHIFT -> R.string.heel_landmark_shift;
                 case UNREADABLE -> R.string.heel_unreadable;
             });
             card.addView(heelFeedback);
@@ -279,7 +280,8 @@ public final class MainActivity extends Activity {
                 addEvidenceButton(card, getString(R.string.heel_evidence, heel.evidenceMs() / 1000.0),
                         heel.evidenceMs());
                 addChatButton(card, source, heel.evidenceMs(), chatContext);
-            } else if (heel.status() == SquatHeel.Status.UNREADABLE) {
+            } else if (heel.status() == SquatHeel.Status.UNREADABLE
+                    || heel.status() == SquatHeel.Status.LANDMARK_SHIFT) {
                 Button compareHeel = resultButton(card, R.style.CoachSecondary);
                 compareHeel.setText(R.string.heel_compare);
                 int number = index + 1;
