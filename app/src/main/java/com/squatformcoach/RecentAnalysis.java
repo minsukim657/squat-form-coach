@@ -14,20 +14,54 @@ import java.util.Optional;
 
 final class RecentAnalysis {
     private static final int VERSION = 1;
-    private final AtomicFile file;
+    private final File directory;
+    private final File legacy;
 
     record Saved(Uri source, PoseVideoAnalyzer.Result result, Map<Long, byte[]> scenes) {}
+    record Entry(File file, long savedAt, int detectedFrames) {}
 
     RecentAnalysis(Context context) {
-        file = new AtomicFile(new File(context.getFilesDir(), "recent-analysis.bin"));
+        directory = new File(context.getFilesDir(), "analysis-library");
+        legacy = new File(context.getFilesDir(), "recent-analysis.bin");
     }
 
     synchronized boolean exists() {
-        return file.getBaseFile().isFile();
+        File[] items = analysisFiles();
+        return legacy.isFile() || (items != null && items.length > 0);
+    }
+
+    private File[] analysisFiles() {
+        return directory.listFiles(item -> item.isFile() && item.getName().endsWith(".bin"));
+    }
+
+    synchronized java.util.List<Entry> entries() {
+        var entries = new ArrayList<Entry>();
+        File[] items = analysisFiles();
+        if (items != null) {
+            for (File item : items) addEntry(entries, item);
+        }
+        if (legacy.isFile()) addEntry(entries, legacy);
+        entries.sort(java.util.Comparator.comparingLong(Entry::savedAt).reversed());
+        return entries;
+    }
+
+    private void addEntry(ArrayList<Entry> entries, File item) {
+        try (var input = new DataInputStream(new AtomicFile(item).openRead())) {
+            if (input.readInt() != VERSION) return;
+            input.readUTF(); // Source URI.
+            input.readInt(); // Decoded frames.
+            entries.add(new Entry(item, item.lastModified(), input.readInt()));
+        } catch (IOException ignored) {
+            // Other saved analyses are still available.
+        }
     }
 
     synchronized void save(Uri source, PoseVideoAnalyzer.Result result, Map<Long, byte[]> scenes)
             throws IOException {
+        if (!directory.isDirectory() && !directory.mkdirs()) {
+            throw new IOException("Could not create analysis library");
+        }
+        var file = new AtomicFile(new File(directory, java.util.UUID.randomUUID() + ".bin"));
         FileOutputStream stream = file.startWrite();
         try {
             var out = new DataOutputStream(new BufferedOutputStream(stream));
@@ -62,7 +96,8 @@ final class RecentAnalysis {
         }
     }
 
-    synchronized Saved read() throws IOException {
+    synchronized Saved read(Entry entry) throws IOException {
+        var file = new AtomicFile(entry.file());
         try (var in = new DataInputStream(new BufferedInputStream(file.openRead()))) {
             if (in.readInt() != VERSION) throw new IOException("Unsupported analysis version");
             Uri source = Uri.parse(in.readUTF());

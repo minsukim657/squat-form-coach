@@ -148,6 +148,7 @@
     <string name="rep_try_tempo">다음에는 내려가는 동안 약 %1$.1f초를 기준으로 일정하게 세어 보세요.</string>
     <string name="rep_try_review">최저점 장면을 먼저 살펴보세요. 동작을 바꿀지는 측정값이 충분한 반복을 기준으로 정해요.</string>
     <string name="rep_keep">다음 반복에서도 이 정도 깊이와 박자를 유지해 보세요.</string>
-    <string name="recent_analysis">최근 분석 다시 보기</string>
+    <string name="recent_analysis">분석 기록</string>
+    <string name="library_entry">%1$s · 자세 감지 %2$d장</string>
     <string name="recent_error">저장된 분석을 열지 못했어요. 영상을 다시 분석해 주세요.</string>
 </resources>

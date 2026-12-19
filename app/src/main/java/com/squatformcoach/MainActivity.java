@@ -68,7 +68,7 @@ public final class MainActivity extends Activity {
         recentAnalysis = new RecentAnalysis(this);
         recentButton = findViewById(R.id.recent_analysis);
         recentButton.setVisibility(recentAnalysis.exists() ? View.VISIBLE : View.GONE);
-        recentButton.setOnClickListener(view -> openRecentAnalysis());
+        recentButton.setOnClickListener(view -> showAnalysisLibrary());
         showHistory();
         analyzeButton.setOnClickListener(view -> analyzeVideo());
         MediaController controls = new MediaController(this);
@@ -146,7 +146,31 @@ public final class MainActivity extends Activity {
         video.setVideoURI(uri);
     }
 
-    private void openRecentAnalysis() {
+    private void showAnalysisLibrary() {
+        analysisExecutor.execute(() -> {
+            var entries = recentAnalysis.entries();
+            runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing()) return;
+                if (entries.isEmpty()) {
+                    showError(R.string.recent_error);
+                    return;
+                }
+                var date = java.text.DateFormat.getDateTimeInstance(
+                        java.text.DateFormat.MEDIUM, java.text.DateFormat.MEDIUM);
+                String[] labels = new String[entries.size()];
+                for (int i = 0; i < entries.size(); i++) {
+                    var entry = entries.get(i);
+                    labels[i] = getString(R.string.library_entry,
+                            date.format(new java.util.Date(entry.savedAt())), entry.detectedFrames());
+                }
+                new android.app.AlertDialog.Builder(this).setTitle(R.string.recent_analysis)
+                        .setItems(labels, (dialog, index) -> openRecentAnalysis(entries.get(index)))
+                        .setNegativeButton(R.string.chat_close, null).show();
+            });
+        });
+    }
+
+    private void openRecentAnalysis(RecentAnalysis.Entry entry) {
         resetAnalysis();
         video.stopPlayback();
         video.setVisibility(View.GONE);
@@ -155,7 +179,7 @@ public final class MainActivity extends Activity {
         int generation = analysisGeneration;
         analysisJob = analysisExecutor.submit(() -> {
             try {
-                var saved = recentAnalysis.read();
+                var saved = recentAnalysis.read(entry);
                 runOnUiThread(() -> {
                     if (generation != analysisGeneration) return;
                     selectedVideo = saved.source();
@@ -181,6 +205,10 @@ public final class MainActivity extends Activity {
             for (var rep : repetitions) {
                 times.add(rep.startMs());
                 times.add(rep.bottomMs());
+                var ascent = SquatMotion.ascent(result.frames(), rep);
+                if (ascent != null) times.add(ascent.timeMs());
+                var heel = SquatHeel.assess(result.frames(), rep);
+                if (heel.evidenceMs() >= 0) times.add(heel.evidenceMs());
             }
             for (long time : times) {
                 if (Thread.currentThread().isInterrupted()) return;
