@@ -8,6 +8,42 @@ final class SquatMotion {
     static final double MIN_TEMPO_DIFFERENCE = 0.3;
 
     record Ascent(double change, long timeMs) {}
+    record Sample(int number, SquatDepth.Status depth, double descent, Ascent ascent) {}
+    record Guidance(Sample target, Sample reference, boolean lean) {}
+
+    static Guidance guidance(List<Sample> samples, double typical, int shallowestRep) {
+        Sample target = null;
+        for (Sample sample : samples) {
+            if (sample.number() == shallowestRep && sample.depth() == SquatDepth.Status.HIGH) {
+                target = sample;
+                break;
+            }
+        }
+        boolean lean = target == null;
+        if (lean) {
+            for (Sample sample : samples) {
+                if (sample.ascent() != null && sample.ascent().change() >= LEAN_THRESHOLD
+                        && (target == null || sample.ascent().change() > target.ascent().change())) {
+                    target = sample;
+                }
+            }
+        }
+        if (target == null) return null;
+        Sample reference = null;
+        double bestDistance = Double.POSITIVE_INFINITY;
+        for (Sample sample : samples) {
+            if (sample.number() == target.number() || sample.ascent() == null
+                    || sample.ascent().change() >= LEAN_THRESHOLD
+                    || (sample.depth() != SquatDepth.Status.MEETS
+                    && sample.depth() != SquatDepth.Status.NEAR_PARALLEL)) continue;
+            double distance = Math.abs(sample.descent() - typical);
+            if (distance <= bestDistance) {
+                reference = sample;
+                bestDistance = distance;
+            }
+        }
+        return reference == null ? null : new Guidance(target, reference, lean);
+    }
     private record Pose(long timeMs, double lean, double hipY, double torsoLength) {}
 
     static double descentSeconds(SquatRepetitions.Repetition repetition) {

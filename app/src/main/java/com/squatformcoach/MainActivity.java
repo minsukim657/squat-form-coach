@@ -220,6 +220,7 @@ public final class MainActivity extends Activity {
         double deepest = Double.POSITIVE_INFINITY;
         int shallowestRep = 0;
         int deepestRep = 0;
+        var motionSamples = new java.util.ArrayList<SquatMotion.Sample>();
         for (int index = 0; index < repetitions.size(); index++) {
             var repetition = repetitions.get(index);
             LinearLayout card = repetitionCard(index + 1);
@@ -237,6 +238,7 @@ public final class MainActivity extends Activity {
             }
             motion.append("\n" + getString(tempoTip));
             var ascent = SquatMotion.ascent(result.frames(), repetition);
+            motionSamples.add(new SquatMotion.Sample(index + 1, depth.status(), descent, ascent));
             if (ascent == null) {
                 motion.append("\n\n" + getString(R.string.motion_ascent_unreadable));
             } else {
@@ -320,7 +322,7 @@ public final class MainActivity extends Activity {
         }
         if (!repetitions.isEmpty()) {
             showCoaching(depthScored - depthMet, depthMet, nearParallel,
-                    shallowest - deepest, shallowestRep, deepestRep);
+                    shallowest - deepest, shallowestRep, deepestRep, motionSamples, typicalDescent);
             var summary = new AnalysisHistory.Summary(source.toString(), repetitions.size(),
                     depthMet, depthScored, 0, 0);
             var saved = history.read();
@@ -344,7 +346,8 @@ public final class MainActivity extends Activity {
     }
 
     private void showCoaching(int shallow, int meets, int nearParallel,
-            double depthSpread, int shallowestRep, int deepestRep) {
+            double depthSpread, int shallowestRep, int deepestRep,
+            java.util.List<SquatMotion.Sample> samples, double typicalDescent) {
         LinearLayout coaching = findViewById(R.id.coaching);
         TextView title = resultText();
         title.setText(R.string.coaching_title);
@@ -353,7 +356,16 @@ public final class MainActivity extends Activity {
         coaching.addView(title);
         TextView observation = resultText();
         TextView next = resultText();
-        if (shallow > 0) {
+        var guidance = SquatMotion.guidance(samples, typicalDescent, shallowestRep);
+        if (guidance != null) {
+            var target = guidance.target();
+            var reference = guidance.reference();
+            observation.setText(getString(guidance.lean() ? R.string.coaching_combined_lean
+                    : R.string.coaching_combined_depth, target.number(), target.descent(),
+                    reference.number(), reference.descent()));
+            next.setText(getString(guidance.lean() ? R.string.coaching_combined_lean_next
+                    : R.string.coaching_combined_depth_next, reference.number(), reference.descent()));
+        } else if (shallow > 0) {
             observation.setText(getString(R.string.coaching_shallow_rep, shallow, shallowestRep));
             next.setText(R.string.coaching_try_depth);
         } else if (depthSpread >= 5) {

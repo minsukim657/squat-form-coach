@@ -104,4 +104,8 @@
     <string name="motion_ascent_lean">상승 초반 · 최저점보다 상체가 약 %1$.0f° 더 숙여졌어요. 다음 세트에서는 올라오기 시작할 때 가슴과 골반을 함께 올리는 데 집중해 보세요.</string>
     <string name="motion_ascent_steady">상승 초반 · 상체 기울기 변화 %1$+.0f°. 눈에 띄는 추가 숙임은 감지되지 않았어요.</string>
     <string name="motion_ascent_scene">상승 초반 · %1$.1f초 장면 보기</string>
+    <string name="coaching_combined_depth">%1$d회차는 평행보다 높았고 하강에 %2$.1f초가 걸렸어요. %3$d회차는 하강 %4$.1f초에 평행 근처까지 갔고, 상승 초반에 뚜렷한 추가 숙임이 감지되지 않았어요.</string>
+    <string name="coaching_combined_depth_next">다음 세트에서는 %1$d회차의 하강 박자(약 %2$.1f초)를 참고해 마지막 반복까지 같은 박자로 내려가 보세요. 다시 찍었을 때 마지막 반복도 비슷한 깊이에 도달하는지 확인해요.</string>
+    <string name="coaching_combined_lean">%1$d회차는 하강 %2$.1f초 이후 올라오면서 상체가 더 숙여졌어요. %3$d회차는 하강 %4$.1f초에 평행 근처까지 갔고, 상승 초반에 뚜렷한 추가 숙임이 감지되지 않았어요.</string>
+    <string name="coaching_combined_lean_next">다음 세트에서는 %1$d회차의 박자(약 %2$.1f초)를 참고하고, 올라오기 시작할 때 가슴과 골반을 함께 올려 보세요. 다시 찍어 상승 초반의 기울기 변화를 비교해요.</string>
 </resources>
