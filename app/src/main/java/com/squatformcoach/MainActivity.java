@@ -259,9 +259,18 @@ public final class MainActivity extends Activity {
                 addEvidenceButton(card, getString(R.string.heel_evidence, heel.evidenceMs() / 1000.0),
                         heel.evidenceMs());
                 addChatButton(card, source, heel.evidenceMs(), chatContext);
-            } else if (heel.status() == SquatHeel.Status.UNREADABLE && heel.baselineMs() >= 0) {
-                addEvidenceButton(card, getString(R.string.heel_baseline, heel.baselineMs() / 1000.0),
-                        heel.baselineMs());
+            } else if (heel.status() == SquatHeel.Status.UNREADABLE) {
+                Button compareHeel = resultButton(card, R.style.CoachSecondary);
+                compareHeel.setText(R.string.heel_compare);
+                int number = index + 1;
+                long standingMs = heel.baselineMs() >= 0 ? heel.baselineMs() : repetition.startMs();
+                compareHeel.setOnClickListener(view -> {
+                    video.pause();
+                    showEvidence(source, getString(R.string.heel_compare),
+                            new long[]{standingMs, repetition.bottomMs()},
+                            new String[]{getString(R.string.heel_baseline, standingMs / 1000.0),
+                                    getString(R.string.repetition_bottom, number, repetition.bottomMs() / 1000.0)});
+                });
             }
         }
         if (!repetitions.isEmpty()) {
@@ -369,38 +378,50 @@ public final class MainActivity extends Activity {
             Uri source = selectedVideo;
             if (source == null) return;
             video.pause();
-            ImageView still = new ImageView(this);
-            still.setAdjustViewBounds(true);
-            still.setMaxHeight(dp(360));
-            still.setContentDescription(label);
+            showEvidence(source, label, new long[]{timeMs}, new String[]{label});
+        });
+    }
+
+    private void showEvidence(Uri source, String title, long[] times, String[] labels) {
+            android.widget.ScrollView scroll = new android.widget.ScrollView(this);
             LinearLayout content = new LinearLayout(this);
             content.setOrientation(LinearLayout.VERTICAL);
             content.setPadding(dp(16), 0, dp(16), 0);
-            TextView status = resultText();
-            status.setText(R.string.evidence_loading);
-            content.addView(status);
-            content.addView(still, new LinearLayout.LayoutParams(-1, -2));
+            scroll.addView(content);
             var dialog = new android.app.AlertDialog.Builder(this)
-                    .setTitle(label)
-                    .setView(content)
-                    .setPositiveButton(R.string.chat_close, null)
-                    .show();
-            analysisExecutor.execute(() -> {
-                try {
-                    var frame = CoachChat.readFrame(this, source, timeMs);
-                    runOnUiThread(() -> {
-                        if (!dialog.isShowing() || isDestroyed()) {
-                            frame.recycle();
-                            return;
-                        }
-                        still.setImageBitmap(frame);
-                        status.setVisibility(View.GONE);
-                    });
-                } catch (IOException | RuntimeException e) {
-                    runOnUiThread(() -> status.setText(R.string.chat_frame_error));
+                    .setTitle(title).setView(scroll).setPositiveButton(R.string.chat_close, null).show();
+            for (int index = 0; index < times.length; index++) {
+                long timeMs = times[index];
+                String label = labels[index];
+                ImageView still = new ImageView(this);
+                still.setAdjustViewBounds(true);
+                still.setMaxHeight(dp(360));
+                still.setContentDescription(label);
+                if (times.length > 1) {
+                    TextView caption = resultText();
+                    caption.setText(label);
+                    content.addView(caption);
                 }
-            });
-        });
+                TextView status = resultText();
+                status.setText(R.string.evidence_loading);
+                content.addView(status);
+                content.addView(still, new LinearLayout.LayoutParams(-1, -2));
+                analysisExecutor.execute(() -> {
+                    try {
+                        var frame = CoachChat.readFrame(this, source, timeMs);
+                        runOnUiThread(() -> {
+                            if (!dialog.isShowing() || isDestroyed()) {
+                                frame.recycle();
+                                return;
+                            }
+                            still.setImageBitmap(frame);
+                            status.setVisibility(View.GONE);
+                        });
+                    } catch (IOException | RuntimeException e) {
+                        runOnUiThread(() -> status.setText(R.string.chat_frame_error));
+                    }
+                });
+            }
     }
 
     private void addChatButton(LinearLayout card, Uri source, long timeMs, String context) {
