@@ -78,4 +78,5 @@
     <string name="chat_frame_context">선택한 장면: %1$.1f초</string>
     <string name="repetition_heading">%1$d번째 스쿼트</string>
     <string name="chat_close">닫기</string>
+    <string name="evidence_loading">영상에서 장면을 불러오는 중…</string>
 </resources>

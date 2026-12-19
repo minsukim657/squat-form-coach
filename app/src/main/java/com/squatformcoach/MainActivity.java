@@ -363,9 +363,40 @@ public final class MainActivity extends Activity {
         Button button = resultButton(card, R.style.CoachSecondary);
         button.setText(label);
         button.setOnClickListener(view -> {
+            Uri source = selectedVideo;
+            if (source == null) return;
             video.pause();
-            video.seekTo((int) timeMs);
-            scrollTo(video);
+            ImageView still = new ImageView(this);
+            still.setAdjustViewBounds(true);
+            still.setMaxHeight(dp(360));
+            still.setContentDescription(label);
+            LinearLayout content = new LinearLayout(this);
+            content.setOrientation(LinearLayout.VERTICAL);
+            content.setPadding(dp(16), 0, dp(16), 0);
+            TextView status = resultText();
+            status.setText(R.string.evidence_loading);
+            content.addView(status);
+            content.addView(still, new LinearLayout.LayoutParams(-1, -2));
+            var dialog = new android.app.AlertDialog.Builder(this)
+                    .setTitle(label)
+                    .setView(content)
+                    .setPositiveButton(R.string.chat_close, null)
+                    .show();
+            analysisExecutor.execute(() -> {
+                try {
+                    var frame = CoachChat.readFrame(this, source, timeMs);
+                    runOnUiThread(() -> {
+                        if (!dialog.isShowing() || isDestroyed()) {
+                            frame.recycle();
+                            return;
+                        }
+                        still.setImageBitmap(frame);
+                        status.setVisibility(View.GONE);
+                    });
+                } catch (IOException | RuntimeException e) {
+                    runOnUiThread(() -> status.setText(R.string.chat_frame_error));
+                }
+            });
         });
     }
 

@@ -99,7 +99,7 @@ final class CoachChat {
         });
     }
 
-    private static Bitmap readFrame(Activity activity, Uri source, long timeMs) throws IOException {
+    static Bitmap readFrame(Activity activity, Uri source, long timeMs) throws IOException {
         try (MediaMetadataRetriever retriever = new MediaMetadataRetriever()) {
             retriever.setDataSource(activity, source);
             Bitmap frame = retriever.getFrameAtTime(timeMs * 1000, MediaMetadataRetriever.OPTION_CLOSEST);
