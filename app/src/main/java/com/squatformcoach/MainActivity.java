@@ -213,6 +213,7 @@ public final class MainActivity extends Activity {
         if (repetitions.isEmpty()) analysisStatus.append("\n" + getString(R.string.repetition_none));
         int depthMet = 0;
         int depthScored = 0;
+        int nearParallel = 0;
         int heelReview = 0;
         int heelScored = 0;
         for (int index = 0; index < repetitions.size(); index++) {
@@ -220,6 +221,7 @@ public final class MainActivity extends Activity {
             LinearLayout card = repetitionCard(index + 1);
             var depth = SquatDepth.assess(result.frames(), repetition);
             if (depth.status() == SquatDepth.Status.MEETS) depthMet++;
+            if (depth.status() == SquatDepth.Status.NEAR_PARALLEL) nearParallel++;
             if (depth.status() == SquatDepth.Status.MEETS
                     || depth.status() == SquatDepth.Status.HIGH) depthScored++;
             TextView feedback = resultText();
@@ -274,6 +276,7 @@ public final class MainActivity extends Activity {
             }
         }
         if (!repetitions.isEmpty()) {
+            showCoaching(depthScored - depthMet, depthMet, nearParallel, heelReview);
             var summary = new AnalysisHistory.Summary(source.toString(), repetitions.size(),
                     depthMet, depthScored, heelReview, heelScored);
             var saved = history.read();
@@ -294,6 +297,36 @@ public final class MainActivity extends Activity {
                 }
             });
         }
+    }
+
+    private void showCoaching(int shallow, int meets, int nearParallel, int heelReview) {
+        LinearLayout coaching = findViewById(R.id.coaching);
+        TextView title = resultText();
+        title.setText(R.string.coaching_title);
+        title.setTextSize(20);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        coaching.addView(title);
+        TextView observation = resultText();
+        TextView next = resultText();
+        if (shallow > 0) {
+            observation.setText(getString(R.string.coaching_shallow, shallow));
+            next.setText(R.string.coaching_try_depth);
+        } else if (heelReview > 0) {
+            observation.setText(getString(R.string.coaching_heel, heelReview));
+            next.setText(R.string.coaching_try_heel);
+        } else if (nearParallel > 0) {
+            observation.setText(getString(R.string.coaching_near, nearParallel));
+            next.setText(R.string.coaching_try_consistency);
+        } else if (meets > 0) {
+            observation.setText(getString(R.string.coaching_met, meets));
+            next.setText(R.string.coaching_try_consistency);
+        } else {
+            observation.setText(R.string.coaching_unclear);
+            next.setText(R.string.coaching_try_steady);
+        }
+        coaching.addView(observation);
+        coaching.addView(next);
+        coaching.setVisibility(View.VISIBLE);
     }
 
     private void showHistory() {
@@ -446,6 +479,9 @@ public final class MainActivity extends Activity {
 
     private void resetAnalysis() {
         analysisGeneration++;
+        LinearLayout coaching = findViewById(R.id.coaching);
+        coaching.removeAllViews();
+        coaching.setVisibility(View.GONE);
         saveResult.setVisibility(View.GONE);
         saveResult.setOnClickListener(null);
         showHistory();
