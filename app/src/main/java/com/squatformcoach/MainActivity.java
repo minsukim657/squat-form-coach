@@ -226,14 +226,19 @@ public final class MainActivity extends Activity {
             int message = switch (depth.status()) {
                 case MEETS -> R.string.depth_meets;
                 case HIGH -> R.string.depth_high;
-                case BORDERLINE -> R.string.depth_borderline;
+                case NEAR_PARALLEL -> R.string.depth_near_parallel;
+                case UNSTABLE -> R.string.depth_unstable;
                 case UNREADABLE -> R.string.depth_unreadable;
             };
             feedback.setText(getString(message, index + 1));
-            if (Double.isFinite(depth.angle())) {
-                feedback.append("\n" + getString(R.string.depth_angle, depth.angle()));
-            }
             card.addView(feedback);
+            String measurement = Double.isFinite(depth.angle())
+                    ? getString(R.string.depth_angle, depth.angle()) : getString(R.string.depth_reference);
+            Button details = resultButton(card, R.style.CoachSecondary);
+            details.setText(R.string.depth_details);
+            details.setOnClickListener(view -> new android.app.AlertDialog.Builder(this)
+                    .setTitle(R.string.depth_details).setMessage(measurement)
+                    .setPositiveButton(R.string.chat_close, null).show());
             addEvidenceButton(card, getString(R.string.repetition_bottom, index + 1,
                     repetition.bottomMs() / 1000.0), repetition.bottomMs());
             var heel = SquatHeel.assess(result.frames(), repetition);
@@ -246,7 +251,7 @@ public final class MainActivity extends Activity {
                 case UNREADABLE -> R.string.heel_unreadable;
             });
             card.addView(heelFeedback);
-            String chatContext = feedback.getText() + "\n" + heelFeedback.getText();
+            String chatContext = feedback.getText() + "\n" + measurement + "\n" + heelFeedback.getText();
             addChatButton(card, source, repetition.bottomMs(), chatContext);
             if (heel.status() == SquatHeel.Status.REVIEW) {
                 addEvidenceButton(card, getString(R.string.heel_baseline, repetition.startMs() / 1000.0),

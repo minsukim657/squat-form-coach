@@ -7,7 +7,7 @@ final class SquatDepth {
     private static final double MARGIN_DEGREES = 5;
     private static final int NEIGHBORHOOD_MS = 100;
 
-    enum Status { MEETS, HIGH, BORDERLINE, UNREADABLE }
+    enum Status { MEETS, HIGH, NEAR_PARALLEL, UNSTABLE, UNREADABLE }
 
     record Result(Status status, double angle) {}
 
@@ -29,7 +29,10 @@ final class SquatDepth {
         if (count < 3 || !Double.isFinite(center)) return new Result(Status.UNREADABLE, Double.NaN);
         if (lowest > MARGIN_DEGREES) return new Result(Status.HIGH, center);
         if (highest < -MARGIN_DEGREES) return new Result(Status.MEETS, center);
-        return new Result(Status.BORDERLINE, center);
+        if (lowest >= -MARGIN_DEGREES && highest <= MARGIN_DEGREES) {
+            return new Result(Status.NEAR_PARALLEL, center);
+        }
+        return new Result(Status.UNSTABLE, center);
     }
 
     private static double thighAngle(PoseVideoAnalyzer.Frame frame, int side) {
