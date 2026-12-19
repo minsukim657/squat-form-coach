@@ -75,6 +75,15 @@ final class PoseVideoAnalyzer {
         for (long timeMs = 0; timeMs < endMs; timeMs += SAMPLE_INTERVAL_MS) {
             if (Thread.currentThread().isInterrupted()) throw new CancellationException();
             Bitmap bitmap = readFrame(retriever, timeMs, scaledWidth, scaledHeight);
+            if (bitmap != null && bitmap.getConfig() != Bitmap.Config.ARGB_8888) {
+                // Some device decoders return a pixel format that MediaPipe cannot ingest.
+                Bitmap decoded = bitmap;
+                try {
+                    bitmap = decoded.copy(Bitmap.Config.ARGB_8888, false);
+                } finally {
+                    decoded.recycle();
+                }
+            }
             if (bitmap == null) {
                 consecutiveDecodeFailures++;
                 frames.add(new Frame(timeMs, scaledWidth, scaledHeight, Collections.emptyList()));
