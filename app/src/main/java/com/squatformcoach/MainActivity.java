@@ -254,11 +254,14 @@ public final class MainActivity extends Activity {
             String chatContext = feedback.getText() + "\n" + measurement + "\n" + heelFeedback.getText();
             addChatButton(card, source, repetition.bottomMs(), chatContext);
             if (heel.status() == SquatHeel.Status.REVIEW) {
-                addEvidenceButton(card, getString(R.string.heel_baseline, repetition.startMs() / 1000.0),
-                        repetition.startMs());
+                addEvidenceButton(card, getString(R.string.heel_baseline, heel.baselineMs() / 1000.0),
+                        heel.baselineMs());
                 addEvidenceButton(card, getString(R.string.heel_evidence, heel.evidenceMs() / 1000.0),
                         heel.evidenceMs());
                 addChatButton(card, source, heel.evidenceMs(), chatContext);
+            } else if (heel.status() == SquatHeel.Status.UNREADABLE && heel.baselineMs() >= 0) {
+                addEvidenceButton(card, getString(R.string.heel_baseline, heel.baselineMs() / 1000.0),
+                        heel.baselineMs());
             }
         }
         if (!repetitions.isEmpty()) {

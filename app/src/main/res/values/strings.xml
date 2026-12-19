@@ -48,7 +48,7 @@
     <string name="depth_angle">영상 수평 대비 골반–무릎 각도 %1$+.1f° (양수는 골반이 더 높음) · Myer 외(2014) 참고</string>
     <string name="heel_review">뒤꿈치 · 확인할 장면이 있어요. 두 장면을 비교해 밑창과 바닥 사이에 틈이 보이는지 확인해 보세요.</string>
     <string name="heel_no_signal">뒤꿈치 · 뚜렷한 들림 신호가 없어요. 바닥 접촉 여부는 영상에서 확인해 주세요.</string>
-    <string name="heel_unreadable">뒤꿈치 · 발 움직임 확인 어려움\n먼저 최저점 장면에서 신발 밑창과 바닥이 보이는지 확인해 보세요. 발이 잘렸다면 다음 촬영에서 발과 바닥이 함께 나오도록 맞춰 주세요.</string>
+    <string name="heel_unreadable">뒤꿈치 · 자동 감지에 쓸 수 있는 장면이 부족해요.\n이 영상의 최저점에서 신발 밑창과 바닥 사이에 틈이 생겼는지 확인해 보세요.</string>
     <string name="heel_baseline">선 자세 · %1$.1f초 보기</string>
     <string name="heel_evidence">뒤꿈치 확인 장면 · %1$.1f초 보기</string>
     <string name="history_save">비교 기록에 저장</string>

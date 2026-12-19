@@ -9,7 +9,7 @@ import org.json.JSONObject;
 
 final class AnalysisHistory {
     // Change when the depth or heel criteria change.
-    private static final int CRITERIA_VERSION = 1;
+    private static final int CRITERIA_VERSION = 2;
     private final SharedPreferences preferences;
 
     record Summary(String source, int total, int depthMet, int depthScored,

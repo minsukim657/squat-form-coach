@@ -11,36 +11,56 @@ final class SquatHeel {
 
     enum Status { REVIEW, NO_SIGNAL, UNREADABLE }
 
-    record Result(Status status, long evidenceMs) {}
+    record Result(Status status, long evidenceMs, long baselineMs) {}
     private record Foot(double heelY, double toeX, double toeY, double length) {}
 
     static Result assess(List<PoseVideoAnalyzer.Frame> frames, SquatRepetitions.Repetition rep) {
+        Result primary = assessSide(frames, rep, rep.side());
+        if (primary.status() != Status.UNREADABLE) return primary;
+        Result alternate = assessSide(frames, rep, 1 - rep.side());
+        return alternate.status() != Status.UNREADABLE || primary.baselineMs() < 0
+                ? alternate : primary;
+    }
+
+    private static Result assessSide(List<PoseVideoAnalyzer.Frame> frames,
+            SquatRepetitions.Repetition rep, int side) {
         Foot baseline = null;
+        long baselineMs = -1;
         int consecutive = 0;
+        int usable = 0;
+        int total = 0;
+        boolean bottomReadable = false;
         long candidateMs = -1;
-        boolean unreadable = false;
         for (var frame : frames) {
             long time = frame.timeMs();
-            if (time < rep.startMs()) continue;
+            if (time < rep.startMs() - 200) continue;
             if (time > rep.endMs()) break;
-            Foot foot = foot(frame, rep.side());
-            if (time == rep.startMs()) baseline = foot;
-            if (baseline == null) return new Result(Status.UNREADABLE, -1);
+            Foot foot = foot(frame, side);
+            if (time <= rep.startMs() && foot != null
+                    && SquatRepetitions.isStanding(frame, side)) {
+                baseline = foot;
+                baselineMs = time;
+            }
+            if (time <= rep.startMs()) continue;
+            total++;
+            if (baseline == null) break;
             if (foot == null || Math.hypot(foot.toeX - baseline.toeX,
                     foot.toeY - baseline.toeY) > baseline.length * MAX_TOE_DRIFT) {
-                unreadable = true;
                 consecutive = 0;
                 continue;
             }
+            usable++;
+            if (Math.abs(time - rep.bottomMs()) <= 100) bottomReadable = true;
             double rise = (baseline.heelY - baseline.toeY) - (foot.heelY - foot.toeY);
             if (rise < baseline.length * MIN_HEEL_RISE) {
                 consecutive = 0;
                 continue;
             }
             if (consecutive == 0) candidateMs = time;
-            if (++consecutive == REQUIRED_SAMPLES) return new Result(Status.REVIEW, candidateMs);
+            if (++consecutive == REQUIRED_SAMPLES) return new Result(Status.REVIEW, candidateMs, baselineMs);
         }
-        return new Result(unreadable ? Status.UNREADABLE : Status.NO_SIGNAL, -1);
+        boolean enough = usable >= REQUIRED_SAMPLES && usable * 4 >= total * 3 && bottomReadable;
+        return new Result(enough ? Status.NO_SIGNAL : Status.UNREADABLE, -1, baselineMs);
     }
 
     private static Foot foot(PoseVideoAnalyzer.Frame frame, int side) {
