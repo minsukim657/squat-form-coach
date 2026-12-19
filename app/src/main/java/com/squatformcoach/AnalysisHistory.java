@@ -13,17 +13,21 @@ final class AnalysisHistory {
     private final SharedPreferences preferences;
 
     record Summary(String source, int total, int depthMet, int depthScored,
-                   int heelReview, int heelScored) {
+                   int heelReview, int heelScored, double tempoSpread, double lastDepth) {
         JSONObject encode() throws JSONException {
-            return new JSONObject().put("source", source).put("total", total)
+            JSONObject entry = new JSONObject().put("source", source).put("total", total)
                     .put("depthMet", depthMet).put("depthScored", depthScored)
                     .put("heelReview", heelReview).put("heelScored", heelScored);
+            if (Double.isFinite(tempoSpread)) entry.put("tempoSpread", tempoSpread);
+            if (Double.isFinite(lastDepth)) entry.put("lastDepth", lastDepth);
+            return entry;
         }
 
         static Summary decode(JSONObject object) throws JSONException {
             return new Summary(object.getString("source"), object.getInt("total"),
                     object.getInt("depthMet"), object.getInt("depthScored"),
-                    object.getInt("heelReview"), object.getInt("heelScored"));
+                    object.getInt("heelReview"), object.getInt("heelScored"),
+                    object.optDouble("tempoSpread"), object.optDouble("lastDepth"));
         }
     }
 

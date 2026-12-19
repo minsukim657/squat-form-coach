@@ -221,10 +221,13 @@ public final class MainActivity extends Activity {
         int shallowestRep = 0;
         int deepestRep = 0;
         var motionSamples = new java.util.ArrayList<SquatMotion.Sample>();
+        double lastDepth = Double.NaN;
         for (int index = 0; index < repetitions.size(); index++) {
             var repetition = repetitions.get(index);
             LinearLayout card = repetitionCard(index + 1);
             var depth = SquatDepth.assess(result.frames(), repetition);
+            if (index == repetitions.size() - 1 && depth.status() != SquatDepth.Status.UNSTABLE
+                    && depth.status() != SquatDepth.Status.UNREADABLE) lastDepth = depth.angle();
             double descent = SquatMotion.descentSeconds(repetition);
             double tolerance = Math.max(SquatMotion.MIN_TEMPO_DIFFERENCE, typicalDescent * 0.25);
             int tempoTip = repetitions.size() < 3 ? R.string.motion_tempo_short_set
@@ -323,8 +326,12 @@ public final class MainActivity extends Activity {
         if (!repetitions.isEmpty()) {
             showCoaching(depthScored - depthMet, depthMet, nearParallel,
                     shallowest - deepest, shallowestRep, deepestRep, motionSamples, typicalDescent);
+            var descentStats = motionSamples.stream().mapToDouble(SquatMotion.Sample::descent)
+                    .summaryStatistics();
+            double tempoSpread = descentStats.getCount() >= 3
+                    ? descentStats.getMax() - descentStats.getMin() : Double.NaN;
             var summary = new AnalysisHistory.Summary(source.toString(), repetitions.size(),
-                    depthMet, depthScored, 0, 0);
+                    depthMet, depthScored, 0, 0, tempoSpread, lastDepth);
             var saved = history.read();
             var baseline = saved.latest();
             if (baseline != null && baseline.source().equals(summary.source())) {
@@ -406,9 +413,31 @@ public final class MainActivity extends Activity {
         comparison.setText(getString(R.string.history_title, previous.total(), current.total()));
         appendComparison(R.string.history_depth, previous.depthMet(), previous.depthScored(),
                 current.depthMet(), current.depthScored());
-        appendComparison(R.string.history_heel, previous.heelReview(), previous.heelScored(),
-                current.heelReview(), current.heelScored());
+        appendMotionComparison(previous, current);
         comparison.append("\n" + getString(R.string.history_conditions));
+    }
+
+    private void appendMotionComparison(AnalysisHistory.Summary previous, AnalysisHistory.Summary current) {
+        double beforeTempo = previous.tempoSpread();
+        double afterTempo = current.tempoSpread();
+        comparison.append("\n" + (Double.isFinite(beforeTempo) && Double.isFinite(afterTempo)
+                ? getString(R.string.history_tempo_change, beforeTempo, afterTempo,
+                        getString(comparisonDirection(beforeTempo - afterTempo, 0.2,
+                                R.string.history_tempo_better, R.string.history_tempo_worse)))
+                : getString(R.string.history_tempo_missing)));
+        double beforeDepth = previous.lastDepth();
+        double afterDepth = current.lastDepth();
+        comparison.append("\n" + (Double.isFinite(beforeDepth) && Double.isFinite(afterDepth)
+                ? getString(R.string.history_last_depth_change, beforeDepth, afterDepth,
+                        getString(comparisonDirection(beforeDepth - afterDepth, 5,
+                                R.string.history_last_deeper, R.string.history_last_shallower)))
+                : getString(R.string.history_last_depth_missing)));
+    }
+
+    private int comparisonDirection(double improvement, double threshold, int better, int worse) {
+        if (improvement >= threshold) return better;
+        if (improvement <= -threshold) return worse;
+        return R.string.history_small_change;
     }
 
     private void appendComparison(int label, int before, int beforeTotal, int after, int afterTotal) {

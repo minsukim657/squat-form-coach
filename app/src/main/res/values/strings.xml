@@ -108,4 +108,13 @@
     <string name="coaching_combined_depth_next">다음 세트에서는 %1$d회차의 하강 박자(약 %2$.1f초)를 참고해 마지막 반복까지 같은 박자로 내려가 보세요. 다시 찍었을 때 마지막 반복도 비슷한 깊이에 도달하는지 확인해요.</string>
     <string name="coaching_combined_lean">%1$d회차는 하강 %2$.1f초 이후 올라오면서 상체가 더 숙여졌어요. %3$d회차는 하강 %4$.1f초에 평행 근처까지 갔고, 상승 초반에 뚜렷한 추가 숙임이 감지되지 않았어요.</string>
     <string name="coaching_combined_lean_next">다음 세트에서는 %1$d회차의 박자(약 %2$.1f초)를 참고하고, 올라오기 시작할 때 가슴과 골반을 함께 올려 보세요. 다시 찍어 상승 초반의 기울기 변화를 비교해요.</string>
+    <string name="history_tempo_change">하강 박자 편차 · %1$.1f초 → %2$.1f초 (%3$s)</string>
+    <string name="history_tempo_better">박자가 더 일정해졌어요</string>
+    <string name="history_tempo_worse">박자 차이가 커졌어요</string>
+    <string name="history_tempo_missing">하강 박자 · 두 영상 모두 반복 3회 이상의 하강 기록이 필요해요.</string>
+    <string name="history_last_depth_change">마지막 반복 깊이 · %1$+.1f° → %2$+.1f° (%3$s)</string>
+    <string name="history_last_deeper">더 깊어졌어요</string>
+    <string name="history_last_shallower">더 얕아졌어요</string>
+    <string name="history_last_depth_missing">마지막 반복 깊이 · 두 영상에서 마지막 반복의 깊이가 측정되어야 비교할 수 있어요.</string>
+    <string name="history_small_change">뚜렷한 변화 없음</string>
 </resources>
