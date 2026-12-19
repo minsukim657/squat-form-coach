@@ -149,6 +149,33 @@ public final class MainActivity extends Activity {
     private void showAnalysisLibrary() {
         analysisExecutor.execute(() -> {
             var entries = recentAnalysis.entries();
+            var thumbnails = new java.util.ArrayList<android.graphics.Bitmap>();
+            var counts = new java.util.ArrayList<Integer>();
+            for (var entry : entries) {
+                android.graphics.Bitmap thumbnail = null;
+                int count = -1;
+                try {
+                    var saved = recentAnalysis.read(entry);
+                    var reps = SquatRepetitions.find(saved.result().frames());
+                    count = reps.size();
+                    byte[] scene = reps.isEmpty() ? null : saved.scenes().get(reps.get(0).bottomMs());
+                    var preview = saved.result().preview();
+                    var options = new android.graphics.BitmapFactory.Options();
+                    options.inSampleSize = 4;
+                    thumbnail = scene == null ? null
+                            : android.graphics.BitmapFactory.decodeByteArray(scene, 0, scene.length, options);
+                    if (thumbnail == null) {
+                        thumbnail = android.graphics.Bitmap.createScaledBitmap(preview,
+                                Math.max(1, preview.getWidth() / 4),
+                                Math.max(1, preview.getHeight() / 4), true);
+                    }
+                    if (thumbnail != preview) preview.recycle();
+                } catch (IOException | RuntimeException e) {
+                    Log.w("SquatFormCoach", "Could not load analysis thumbnail", e);
+                }
+                thumbnails.add(thumbnail);
+                counts.add(count);
+            }
             runOnUiThread(() -> {
                 if (isDestroyed() || isFinishing()) return;
                 if (entries.isEmpty()) {
@@ -157,15 +184,38 @@ public final class MainActivity extends Activity {
                 }
                 var date = java.text.DateFormat.getDateTimeInstance(
                         java.text.DateFormat.MEDIUM, java.text.DateFormat.MEDIUM);
-                String[] labels = new String[entries.size()];
-                for (int i = 0; i < entries.size(); i++) {
-                    var entry = entries.get(i);
-                    labels[i] = getString(R.string.library_entry,
-                            date.format(new java.util.Date(entry.savedAt())), entry.detectedFrames());
-                }
-                new android.app.AlertDialog.Builder(this).setTitle(R.string.recent_analysis)
-                        .setItems(labels, (dialog, index) -> openRecentAnalysis(entries.get(index)))
+                var list = new android.widget.ListView(this);
+                list.setDividerHeight(dp(1));
+                list.setAdapter(new android.widget.BaseAdapter() {
+                    @Override public int getCount() { return entries.size(); }
+                    @Override public Object getItem(int position) { return entries.get(position); }
+                    @Override public long getItemId(int position) { return position; }
+
+                    @Override
+                    public View getView(int i, View recycled, android.view.ViewGroup parent) {
+                        var row = new LinearLayout(MainActivity.this);
+                        row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                        row.setPadding(dp(16), dp(8), dp(16), dp(8));
+                        var image = new ImageView(MainActivity.this);
+                        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                        image.setImageBitmap(thumbnails.get(i));
+                        row.addView(image, new LinearLayout.LayoutParams(dp(60), dp(72)));
+                        var label = resultText();
+                        label.setPadding(dp(12), 0, 0, 0);
+                        label.setText(counts.get(i) < 0 ? getString(R.string.recent_error)
+                                : getString(R.string.library_entry, counts.get(i),
+                                        date.format(new java.util.Date(entries.get(i).savedAt()))));
+                        row.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+                        return row;
+                    }
+                });
+                var dialog = new android.app.AlertDialog.Builder(this).setTitle(R.string.recent_analysis)
+                        .setView(list)
                         .setNegativeButton(R.string.chat_close, null).show();
+                list.setOnItemClickListener((parent, row, index, id) -> {
+                    dialog.dismiss();
+                    openRecentAnalysis(entries.get(index));
+                });
             });
         });
     }
