@@ -37,6 +37,9 @@ public final class MainActivity extends Activity {
     private TextView comparison;
     private Button saveResult;
     private AnalysisHistory history;
+    private RecentAnalysis recentAnalysis;
+    private Button recentButton;
+    private java.util.Map<Long, byte[]> savedScenes = java.util.Collections.emptyMap();
     private final ExecutorService analysisExecutor = Executors.newSingleThreadExecutor();
     private Future<?> analysisJob;
     private int analysisGeneration;
@@ -61,6 +64,10 @@ public final class MainActivity extends Activity {
         comparison = findViewById(R.id.comparison);
         saveResult = findViewById(R.id.save_result);
         history = new AnalysisHistory(this);
+        recentAnalysis = new RecentAnalysis(this);
+        recentButton = findViewById(R.id.recent_analysis);
+        recentButton.setVisibility(recentAnalysis.exists() ? View.VISIBLE : View.GONE);
+        recentButton.setOnClickListener(view -> openRecentAnalysis());
         showHistory();
         analyzeButton.setOnClickListener(view -> analyzeVideo());
         MediaController controls = new MediaController(this);
@@ -102,6 +109,12 @@ public final class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == PICK_VIDEO && resultCode == RESULT_OK && data != null
                 && data.getData() != null) {
+            try {
+                getContentResolver().takePersistableUriPermission(data.getData(),
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (SecurityException ignored) {
+                // Some providers only grant access for the active session.
+            }
             showVideo(data.getData(), 0);
         }
         if (requestCode == RECORD_VIDEO && resultCode == RESULT_OK && data != null) {
@@ -132,6 +145,60 @@ public final class MainActivity extends Activity {
         video.setVideoURI(uri);
     }
 
+    private void openRecentAnalysis() {
+        resetAnalysis();
+        video.stopPlayback();
+        video.setVisibility(View.GONE);
+        analyzeButton.setVisibility(View.GONE);
+        error.setVisibility(View.GONE);
+        int generation = analysisGeneration;
+        analysisJob = analysisExecutor.submit(() -> {
+            try {
+                var saved = recentAnalysis.read();
+                runOnUiThread(() -> {
+                    if (generation != analysisGeneration) return;
+                    selectedVideo = saved.source();
+                    savedScenes = saved.scenes();
+                    analysisStatus.setVisibility(View.VISIBLE);
+                    showPoseResult(saved.result(), saved.source());
+                    scrollTo(analysisStatus);
+                });
+            } catch (IOException | RuntimeException e) {
+                runOnUiThread(() -> {
+                    if (generation == analysisGeneration) showError(R.string.recent_error);
+                });
+            }
+        });
+    }
+
+    private void saveRecentAnalysis(Uri source, PoseVideoAnalyzer.Result result) {
+        var repetitions = SquatRepetitions.find(result.frames());
+        if (repetitions.isEmpty() || result.preview() == null) return;
+        var scenes = new java.util.HashMap<Long, byte[]>();
+        try {
+            for (var rep : repetitions) {
+                if (Thread.currentThread().isInterrupted()) return;
+                try {
+                    var frame = CoachChat.readFrame(this, source, rep.bottomMs());
+                    try {
+                        scenes.put(rep.bottomMs(), RecentAnalysis.jpeg(frame));
+                    } finally {
+                        frame.recycle();
+                    }
+                } catch (IOException | RuntimeException e) {
+                    Log.w("SquatFormCoach", "Could not cache bottom frame", e);
+                }
+            }
+            if (Thread.currentThread().isInterrupted()) return;
+            recentAnalysis.save(source, result, scenes);
+            runOnUiThread(() -> {
+                if (!isDestroyed()) recentButton.setVisibility(View.VISIBLE);
+            });
+        } catch (IOException | RuntimeException e) {
+            Log.w("SquatFormCoach", "Could not store recent analysis", e);
+        }
+    }
+
     private void analyzeVideo() {
         if (selectedVideo == null) return;
         resetAnalysis();
@@ -150,6 +217,7 @@ public final class MainActivity extends Activity {
                                 analysisStatus.setText(getString(R.string.pose_progress, percent));
                             }
                         }));
+                saveRecentAnalysis(source, result);
                 runOnUiThread(() -> {
                     if (generation == analysisGeneration) {
                         prepareVideo(source, position);
@@ -578,7 +646,7 @@ public final class MainActivity extends Activity {
                 content.addView(still, new LinearLayout.LayoutParams(-1, -2));
                 analysisExecutor.execute(() -> {
                     try {
-                        var frame = CoachChat.readFrame(this, source, timeMs);
+                        var frame = readEvidence(source, timeMs);
                         runOnUiThread(() -> {
                             if (!dialog.isShowing() || isDestroyed()) {
                                 frame.recycle();
@@ -599,9 +667,18 @@ public final class MainActivity extends Activity {
         button.setText(R.string.chat_open);
         button.setOnClickListener(view -> {
             video.pause();
-            CoachChat.show(this, analysisExecutor, source, timeMs,
+            CoachChat.show(this, analysisExecutor, source, timeMs, savedScenes.get(timeMs),
                     getString(R.string.chat_frame_context, timeMs / 1000.0) + "\n" + context);
         });
+    }
+
+    private android.graphics.Bitmap readEvidence(Uri source, long timeMs) throws IOException {
+        byte[] jpeg = savedScenes.get(timeMs);
+        if (jpeg != null) {
+            var bitmap = android.graphics.BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
+            if (bitmap != null) return bitmap;
+        }
+        return CoachChat.readFrame(this, source, timeMs);
     }
 
     private void reportAnalysisError(int generation, Uri source, int position, int message) {
@@ -616,6 +693,7 @@ public final class MainActivity extends Activity {
 
     private void resetAnalysis() {
         analysisGeneration++;
+        savedScenes = java.util.Collections.emptyMap();
         LinearLayout coaching = findViewById(R.id.coaching);
         coaching.removeAllViews();
         coaching.setVisibility(View.GONE);

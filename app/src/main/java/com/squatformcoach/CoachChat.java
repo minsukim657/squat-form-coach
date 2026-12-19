@@ -22,7 +22,8 @@ import java.util.concurrent.Executor;
 import org.json.JSONObject;
 
 final class CoachChat {
-    static void show(Activity activity, Executor executor, Uri source, long timeMs, String context) {
+    static void show(Activity activity, Executor executor, Uri source, long timeMs,
+            byte[] savedImage, String context) {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
         float density = activity.getResources().getDisplayMetrics().density;
@@ -55,7 +56,9 @@ final class CoachChat {
         send.setEnabled(false);
         executor.execute(() -> {
             try {
-                Bitmap frame = readFrame(activity, source, timeMs);
+                Bitmap frame = savedImage == null ? readFrame(activity, source, timeMs)
+                        : android.graphics.BitmapFactory.decodeByteArray(savedImage, 0, savedImage.length);
+                if (frame == null) throw new IOException("Missing image");
                 ByteArrayOutputStream bytes = new ByteArrayOutputStream();
                 if (!frame.compress(Bitmap.CompressFormat.JPEG, 75, bytes)) throw new IOException();
                 String image = Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP);
