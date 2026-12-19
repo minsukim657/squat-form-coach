@@ -278,13 +278,11 @@ public final class MainActivity extends Activity {
             });
             card.addView(heelFeedback);
             String chatContext = review + "\n" + measurement + "\n" + heelFeedback.getText();
-            addChatButton(card, source, repetition.bottomMs(), chatContext);
             if (heel.status() == SquatHeel.Status.REVIEW) {
                 addEvidenceButton(card, getString(R.string.heel_baseline, heel.baselineMs() / 1000.0),
                         heel.baselineMs());
                 addEvidenceButton(card, getString(R.string.heel_evidence, heel.evidenceMs() / 1000.0),
                         heel.evidenceMs());
-                addChatButton(card, source, heel.evidenceMs(), chatContext);
             } else if (heel.status() == SquatHeel.Status.UNREADABLE
                     || heel.status() == SquatHeel.Status.LANDMARK_SHIFT) {
                 Button compareHeel = resultButton(card, R.style.CoachSecondary);
@@ -299,6 +297,7 @@ public final class MainActivity extends Activity {
                                     getString(R.string.repetition_bottom, number, repetition.bottomMs() / 1000.0)});
                 });
             }
+            addChatButton(card, source, repetition.bottomMs(), chatContext);
         }
         if (!repetitions.isEmpty()) {
             showCoaching(depthScored - depthMet, depthMet, nearParallel,
@@ -597,7 +596,7 @@ public final class MainActivity extends Activity {
 
     private void addChatButton(LinearLayout card, Uri source, long timeMs, String context) {
         Button button = resultButton(card, R.style.CoachAction);
-        button.setText(getString(R.string.chat_open, timeMs / 1000.0));
+        button.setText(R.string.chat_open);
         button.setOnClickListener(view -> {
             video.pause();
             CoachChat.show(this, analysisExecutor, source, timeMs,
