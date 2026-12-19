@@ -629,45 +629,58 @@ public final class MainActivity extends Activity {
     }
 
     private void showEvidence(Uri source, String title, long[] times, String[] labels) {
-            android.widget.ScrollView scroll = new android.widget.ScrollView(this);
-            LinearLayout content = new LinearLayout(this);
-            content.setOrientation(LinearLayout.VERTICAL);
-            content.setPadding(dp(16), 0, dp(16), 0);
-            scroll.addView(content);
-            var dialog = new android.app.AlertDialog.Builder(this)
-                    .setTitle(title).setView(scroll).setPositiveButton(R.string.chat_close, null).show();
-            for (int index = 0; index < times.length; index++) {
-                long timeMs = times[index];
-                String label = labels[index];
-                ImageView still = new ImageView(this);
-                still.setAdjustViewBounds(true);
-                still.setMaxHeight(dp(360));
-                still.setContentDescription(label);
-                if (times.length > 1) {
-                    TextView caption = resultText();
-                    caption.setText(label);
-                    content.addView(caption);
-                }
-                TextView status = resultText();
-                status.setText(R.string.evidence_loading);
-                content.addView(status);
-                content.addView(still, new LinearLayout.LayoutParams(-1, -2));
-                analysisExecutor.execute(() -> {
-                    try {
-                        var frame = readEvidence(source, timeMs);
-                        runOnUiThread(() -> {
-                            if (!dialog.isShowing() || isDestroyed()) {
-                                frame.recycle();
-                                return;
-                            }
-                            still.setImageBitmap(frame);
-                            status.setVisibility(View.GONE);
-                        });
-                    } catch (IOException | RuntimeException e) {
-                        runOnUiThread(() -> status.setText(R.string.chat_frame_error));
-                    }
-                });
+        boolean compare = times.length == 2;
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(compare ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        content.setPadding(dp(16), dp(4), dp(16), dp(8));
+        content.setBaselineAligned(false);
+        var dialog = new android.app.AlertDialog.Builder(this)
+                .setTitle(title).setView(content).setPositiveButton(R.string.chat_close, null).show();
+        int imageHeight = Math.min(dp(360), getResources().getDisplayMetrics().heightPixels / 2);
+        for (int index = 0; index < times.length; index++) {
+            long timeMs = times[index];
+            String label = labels[index];
+            LinearLayout column = content;
+            if (compare) {
+                column = new LinearLayout(this);
+                column.setOrientation(LinearLayout.VERTICAL);
+                var params = new LinearLayout.LayoutParams(0, -2, 1);
+                if (index > 0) params.setMarginStart(dp(8));
+                content.addView(column, params);
+                TextView caption = resultText();
+                caption.setText(label);
+                caption.setGravity(android.view.Gravity.CENTER);
+                caption.setMinLines(2);
+                column.addView(caption, new LinearLayout.LayoutParams(-1, -2));
             }
+            ImageView still = new ImageView(this);
+            still.setAdjustViewBounds(!compare);
+            still.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            still.setMaxHeight(imageHeight);
+            still.setContentDescription(label);
+            TextView status = resultText();
+            status.setText(R.string.evidence_loading);
+            column.addView(status);
+            column.addView(still, new LinearLayout.LayoutParams(-1, compare ? imageHeight : -2));
+            analysisExecutor.execute(() -> {
+                try {
+                    var frame = readEvidence(source, timeMs);
+                    runOnUiThread(() -> {
+                        if (!dialog.isShowing() || isDestroyed()) {
+                            frame.recycle();
+                            return;
+                        }
+                        still.setImageBitmap(frame);
+                        status.setVisibility(View.GONE);
+                    });
+                } catch (IOException | RuntimeException e) {
+                    runOnUiThread(() -> {
+                        status.setText(R.string.chat_frame_error);
+                        still.setVisibility(View.GONE);
+                    });
+                }
+            });
+        }
     }
 
     private void addChatButton(LinearLayout card, Uri source, long timeMs, String context) {
