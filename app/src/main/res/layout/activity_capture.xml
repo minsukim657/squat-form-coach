@@ -1,4 +1,5 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/capture_screen"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -13,16 +14,69 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/capture_guide"
-            android:textColor="#142C27"
-            android:textSize="16sp" />
+            android:text="@string/capture_title"
+            android:textColor="@color/coach_ink"
+            android:textSize="27sp"
+            android:textStyle="bold" />
 
-        <androidx.camera.view.PreviewView
-            android:id="@+id/camera_preview"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="320dp"
+            android:layout_height="244dp"
             android:layout_marginTop="12dp"
-            android:background="#172622" />
+            android:background="@drawable/coach_hero"
+            android:clipToOutline="true">
+
+            <androidx.camera.view.PreviewView
+                android:id="@+id/camera_preview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                app:implementationMode="compatible" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/coach_card"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/capture_check_title"
+                android:textColor="@color/coach_ink"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <LinearLayout style="@style/CaptureGuideRow">
+                <TextView
+                    style="@style/CaptureGuideLabel"
+                    android:text="@string/capture_angle_label" />
+                <TextView
+                    style="@style/CaptureGuideDetail"
+                    android:text="@string/capture_angle_detail" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/CaptureGuideRow">
+                <TextView
+                    style="@style/CaptureGuideLabel"
+                    android:text="@string/capture_frame_label" />
+                <TextView
+                    style="@style/CaptureGuideDetail"
+                    android:text="@string/capture_frame_detail" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/CaptureGuideRow">
+                <TextView
+                    style="@style/CaptureGuideLabel"
+                    android:text="@string/capture_motion_label" />
+                <TextView
+                    style="@style/CaptureGuideDetail"
+                    android:text="@string/capture_motion_detail" />
+            </LinearLayout>
+
+        </LinearLayout>
 
         <TextView
             android:id="@+id/capture_status"

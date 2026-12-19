@@ -5,7 +5,14 @@
     <string name="video_error">영상을 재생할 수 없어요. 다른 영상을 선택해 주세요.</string>
     <string name="picker_error">파일 선택 화면을 열 수 없어요.</string>
     <string name="open_camera">스쿼트 촬영하기</string>
-    <string name="capture_guide">휴대폰을 몸의 옆쪽에 고정하세요. 카메라는 골반 높이 정도에서 바닥과 수평으로 맞추고, 어깨·골반·무릎·발과 바닥이 화면 안에 들어오게 해주세요. 똑바로 선 상태에서 시작하고 마지막 반복도 선 자세로 마쳐 주세요.</string>
+    <string name="capture_title">스쿼트 촬영</string>
+    <string name="capture_check_title">촬영 전 체크</string>
+    <string name="capture_angle_label">카메라</string>
+    <string name="capture_angle_detail">몸 옆, 골반 높이에 수평으로 고정</string>
+    <string name="capture_frame_label">화면 구도</string>
+    <string name="capture_frame_detail">어깨부터 발과 바닥까지 화면에 담기</string>
+    <string name="capture_motion_label">동작</string>
+    <string name="capture_motion_detail">선 자세에서 시작하고 다시 서서 마치기</string>
     <string name="camera_loading">카메라를 준비하는 중…</string>
     <string name="camera_ready">준비가 되면 5초 후 녹화를 시작하세요. 최대 60초까지 촬영할 수 있어요.</string>
     <string name="camera_permission">촬영하려면 카메라 권한이 필요해요. 설정에서 권한을 허용하거나 기존 영상을 불러오세요.</string>
