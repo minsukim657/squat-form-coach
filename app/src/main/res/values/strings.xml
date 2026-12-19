@@ -48,6 +48,7 @@
     <string name="depth_angle">영상 수평 대비 골반–무릎 각도 %1$+.1f° (양수는 골반이 더 높음) · Myer 외(2014) 참고</string>
     <string name="heel_review">뒤꿈치 · 확인할 장면이 있어요. 두 장면을 비교해 밑창과 바닥 사이에 틈이 보이는지 확인해 보세요.</string>
     <string name="heel_no_signal">뒤꿈치 · 뚜렷한 들림 신호가 없어요. 바닥 접촉 여부는 영상에서 확인해 주세요.</string>
+    <string name="heel_bottom_no_signal">뒤꿈치 · 최저점 주변에서 뚜렷한 상승이 감지되지 않았어요. 다음 세트에서도 내려갈 때 발바닥 전체가 닿는 느낌을 유지해 보세요.</string>
     <string name="heel_unreadable">뒤꿈치 · 영상으로 확인\n선 자세와 최저점에서 밑창과 바닥 사이에 틈이 생겼는지 비교해 보세요.</string>
     <string name="heel_compare">선 자세와 최저점 비교</string>
     <string name="coaching_title">다음 세트에서 한 가지</string>

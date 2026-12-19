@@ -261,11 +261,13 @@ public final class MainActivity extends Activity {
                     repetition.bottomMs() / 1000.0), repetition.bottomMs());
             var heel = SquatHeel.assess(result.frames(), repetition);
             if (heel.status() == SquatHeel.Status.REVIEW) heelReview++;
-            if (heel.status() != SquatHeel.Status.UNREADABLE) heelScored++;
+            if (heel.status() == SquatHeel.Status.REVIEW
+                    || heel.status() == SquatHeel.Status.NO_SIGNAL) heelScored++;
             TextView heelFeedback = resultText();
             heelFeedback.setText(switch (heel.status()) {
                 case REVIEW -> R.string.heel_review;
                 case NO_SIGNAL -> R.string.heel_no_signal;
+                case BOTTOM_NO_SIGNAL -> R.string.heel_bottom_no_signal;
                 case UNREADABLE -> R.string.heel_unreadable;
             });
             card.addView(heelFeedback);

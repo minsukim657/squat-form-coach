@@ -9,7 +9,7 @@ final class SquatHeel {
     private static final double MIN_HEEL_RISE = 0.20;
     private static final int REQUIRED_SAMPLES = 3;
 
-    enum Status { REVIEW, NO_SIGNAL, UNREADABLE }
+    enum Status { REVIEW, NO_SIGNAL, BOTTOM_NO_SIGNAL, UNREADABLE }
 
     record Result(Status status, long evidenceMs, long baselineMs) {}
     private record Foot(double heelY, double toeX, double toeY, double length) {}
@@ -18,8 +18,46 @@ final class SquatHeel {
         Result primary = assessSide(frames, rep, rep.side());
         if (primary.status() != Status.UNREADABLE) return primary;
         Result alternate = assessSide(frames, rep, 1 - rep.side());
-        return alternate.status() != Status.UNREADABLE || primary.baselineMs() < 0
-                ? alternate : primary;
+        if (alternate.status() != Status.UNREADABLE) return alternate;
+        Result local = assessBottom(frames, rep, rep.side());
+        if (local.status() != Status.UNREADABLE) return local;
+        return assessBottom(frames, rep, 1 - rep.side());
+    }
+
+    private static Result assessBottom(List<PoseVideoAnalyzer.Frame> frames,
+            SquatRepetitions.Repetition rep, int side) {
+        var standing = new java.util.ArrayList<Double>();
+        var bottom = new java.util.ArrayList<Double>();
+        long baselineMs = -1;
+        long evidenceMs = -1;
+        for (var frame : frames) {
+            long time = frame.timeMs();
+            if (time < rep.startMs() - 400) continue;
+            if (time > rep.bottomMs() + 200) break;
+            Foot foot = foot(frame, side, 0.5);
+            if (foot == null) continue;
+            // The relative height cancels vertical movement shared by both landmarks.
+            double relativeHeight = (foot.heelY - foot.toeY) / foot.length;
+            if (time <= rep.startMs() && SquatRepetitions.isStanding(frame, side)) {
+                standing.add(relativeHeight);
+                baselineMs = time;
+            } else if (Math.abs(time - rep.bottomMs()) <= 200) {
+                bottom.add(relativeHeight);
+                if (evidenceMs < 0 || Math.abs(time - rep.bottomMs())
+                        < Math.abs(evidenceMs - rep.bottomMs())) evidenceMs = time;
+            }
+        }
+        if (standing.size() < 3 || bottom.size() < 3) {
+            return new Result(Status.UNREADABLE, -1, baselineMs);
+        }
+        standing.sort(Double::compare);
+        bottom.sort(Double::compare);
+        double rise = standing.get(standing.size() / 2) - bottom.get(bottom.size() / 2);
+        if (rise >= 0.25) return new Result(Status.REVIEW, evidenceMs, baselineMs);
+        if (Math.abs(rise) <= 0.10) {
+            return new Result(Status.BOTTOM_NO_SIGNAL, evidenceMs, baselineMs);
+        }
+        return new Result(Status.UNREADABLE, -1, baselineMs);
     }
 
     private static Result assessSide(List<PoseVideoAnalyzer.Frame> frames,
@@ -35,7 +73,7 @@ final class SquatHeel {
             long time = frame.timeMs();
             if (time < rep.startMs() - 200) continue;
             if (time > rep.endMs()) break;
-            Foot foot = foot(frame, side);
+            Foot foot = foot(frame, side, MIN_VISIBILITY);
             if (time <= rep.startMs() && foot != null
                     && SquatRepetitions.isStanding(frame, side)) {
                 baseline = foot;
@@ -63,12 +101,12 @@ final class SquatHeel {
         return new Result(enough ? Status.NO_SIGNAL : Status.UNREADABLE, -1, baselineMs);
     }
 
-    private static Foot foot(PoseVideoAnalyzer.Frame frame, int side) {
+    private static Foot foot(PoseVideoAnalyzer.Frame frame, int side, double minVisibility) {
         var points = frame.landmarks();
         if (points.size() <= 31 + side) return null;
         var heel = points.get(29 + side);
         var toe = points.get(31 + side);
-        if (!visible(heel) || !visible(toe)) return null;
+        if (!visible(heel, minVisibility) || !visible(toe, minVisibility)) return null;
         double toeX = toe.x() * frame.width();
         double toeY = toe.y() * frame.height();
         double heelY = heel.y() * frame.height();
@@ -77,8 +115,8 @@ final class SquatHeel {
         return new Foot(heelY, toeX, toeY, length);
     }
 
-    private static boolean visible(NormalizedLandmark point) {
-        return point.visibility().orElse(0f) >= MIN_VISIBILITY
+    private static boolean visible(NormalizedLandmark point, double minVisibility) {
+        return point.visibility().orElse(0f) >= minVisibility
                 && point.x() > 0 && point.x() < 1 && point.y() > 0 && point.y() < 1;
     }
 }
