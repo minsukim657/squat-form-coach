@@ -218,8 +218,6 @@ public final class MainActivity extends Activity {
         double deepest = Double.POSITIVE_INFINITY;
         int shallowestRep = 0;
         int deepestRep = 0;
-        int heelReview = 0;
-        int heelScored = 0;
         for (int index = 0; index < repetitions.size(); index++) {
             var repetition = repetitions.get(index);
             LinearLayout card = repetitionCard(index + 1);
@@ -260,9 +258,6 @@ public final class MainActivity extends Activity {
             addEvidenceButton(card, getString(R.string.repetition_bottom, index + 1,
                     repetition.bottomMs() / 1000.0), repetition.bottomMs());
             var heel = SquatHeel.assess(result.frames(), repetition);
-            if (heel.status() == SquatHeel.Status.REVIEW) heelReview++;
-            if (heel.status() == SquatHeel.Status.REVIEW
-                    || heel.status() == SquatHeel.Status.NO_SIGNAL) heelScored++;
             TextView heelFeedback = resultText();
             heelFeedback.setText(switch (heel.status()) {
                 case REVIEW -> R.string.heel_review;
@@ -296,10 +291,10 @@ public final class MainActivity extends Activity {
             }
         }
         if (!repetitions.isEmpty()) {
-            showCoaching(depthScored - depthMet, depthMet, nearParallel, heelReview,
+            showCoaching(depthScored - depthMet, depthMet, nearParallel,
                     shallowest - deepest, shallowestRep, deepestRep);
             var summary = new AnalysisHistory.Summary(source.toString(), repetitions.size(),
-                    depthMet, depthScored, heelReview, heelScored);
+                    depthMet, depthScored, 0, 0);
             var saved = history.read();
             var baseline = saved.latest();
             if (baseline != null && baseline.source().equals(summary.source())) {
@@ -320,7 +315,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void showCoaching(int shallow, int meets, int nearParallel, int heelReview,
+    private void showCoaching(int shallow, int meets, int nearParallel,
             double depthSpread, int shallowestRep, int deepestRep) {
         LinearLayout coaching = findViewById(R.id.coaching);
         TextView title = resultText();
@@ -331,11 +326,8 @@ public final class MainActivity extends Activity {
         TextView observation = resultText();
         TextView next = resultText();
         if (shallow > 0) {
-            observation.setText(getString(R.string.coaching_shallow, shallow));
+            observation.setText(getString(R.string.coaching_shallow_rep, shallow, shallowestRep));
             next.setText(R.string.coaching_try_depth);
-        } else if (heelReview > 0) {
-            observation.setText(getString(R.string.coaching_heel, heelReview));
-            next.setText(R.string.coaching_try_heel);
         } else if (depthSpread >= 5) {
             observation.setText(getString(R.string.coaching_depth_spread,
                     shallowestRep, deepestRep, depthSpread));

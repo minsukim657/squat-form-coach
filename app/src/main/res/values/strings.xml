@@ -46,14 +46,14 @@
     <string name="depth_details">깊이 측정 근거</string>
     <string name="depth_reference">Myer 외(2014)의 허벅지 평행 기준을 참고해, 영상에서 골반과 무릎의 상대 높이를 비교해요.</string>
     <string name="depth_angle">영상 수평 대비 골반–무릎 각도 %1$+.1f° (양수는 골반이 더 높음) · Myer 외(2014) 참고</string>
-    <string name="heel_review">뒤꿈치 · 확인할 장면이 있어요. 두 장면을 비교해 밑창과 바닥 사이에 틈이 보이는지 확인해 보세요.</string>
+    <string name="heel_review">뒤꿈치 · 좌표가 올라갔어요. 바닥 접촉을 확인할 근거가 부족해 교정과 비교 집계에서 제외했어요.</string>
     <string name="heel_no_signal">뒤꿈치 · 뚜렷한 들림 신호가 없어요. 바닥 접촉 여부는 영상에서 확인해 주세요.</string>
     <string name="heel_bottom_no_signal">뒤꿈치 · 최저점 주변에서 뚜렷한 상승이 감지되지 않았어요. 다음 세트에서도 내려갈 때 발바닥 전체가 닿는 느낌을 유지해 보세요.</string>
     <string name="heel_landmark_shift">뒤꿈치 · 발의 기울기 변화가 잡혔어요. 이 신호만으로는 뒤꿈치 들림을 판단하기 어려워 교정 항목에서 제외했어요.</string>
     <string name="heel_unreadable">뒤꿈치 · 영상으로 확인\n선 자세와 최저점에서 밑창과 바닥 사이에 틈이 생겼는지 비교해 보세요.</string>
     <string name="heel_compare">선 자세와 최저점 비교</string>
     <string name="coaching_title">다음 세트에서 한 가지</string>
-    <string name="coaching_shallow">이번 영상에서 %1$d회는 최저점에서 골반이 무릎보다 높게 보였어요.</string>
+    <string name="coaching_shallow_rep">평행보다 높게 보인 반복은 %1$d회예요. 먼저 %2$d회차 최저점을 확인해 보세요.</string>
     <string name="coaching_try_depth">다음에는 맨몸으로 천천히 내려가면서, 편하게 닿을 수 있는 범위에서 최저점을 조금 낮춰 보세요. 같은 각도로 찍고 평행 근처에 도달한 반복이 늘었는지 확인해요.</string>
     <string name="coaching_heel">%1$d회에서 뒤꿈치가 발끝에 비해 올라가는 움직임이 잡혔어요.</string>
     <string name="coaching_try_heel">다음에는 맨몸으로 내려가는 동안 발바닥 전체가 바닥에 닿는 느낌에 집중해 보세요. 다시 찍고 뒤꿈치를 확인해야 하는 장면이 줄었는지 비교해요.</string>
