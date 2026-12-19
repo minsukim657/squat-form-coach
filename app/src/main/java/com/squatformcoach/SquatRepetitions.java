@@ -8,27 +8,45 @@ final class SquatRepetitions {
     private static final double STANDING_ANGLE = 155;
     private static final double BENT_ANGLE = 125;
     private static final float MIN_VISIBILITY = 0.5f;
+    private static final long MAX_TRACKING_GAP_MS = 300;
 
     record Repetition(long startMs, long bottomMs, long endMs, int side) {}
 
     static List<Repetition> find(List<PoseVideoAnalyzer.Frame> frames) {
+        List<Repetition> candidates = new ArrayList<>();
+        collect(frames, 0, candidates);
+        collect(frames, 1, candidates);
+        candidates.sort(java.util.Comparator.comparingLong(Repetition::bottomMs));
         List<Repetition> repetitions = new ArrayList<>();
+        for (Repetition candidate : candidates) {
+            if (repetitions.isEmpty()) {
+                repetitions.add(candidate);
+                continue;
+            }
+            Repetition previous = repetitions.get(repetitions.size() - 1);
+            if (candidate.bottomMs() > previous.endMs()
+                    && previous.bottomMs() < candidate.startMs()) {
+                repetitions.add(candidate);
+            }
+        }
+        return repetitions;
+    }
+
+    private static void collect(List<PoseVideoAnalyzer.Frame> frames, int side,
+            List<Repetition> repetitions) {
         long standingMs = -1;
         long bottomMs = -1;
+        long lastVisibleMs = -1;
         double minimumAngle = 180;
-        int side = -1;
         for (var frame : frames) {
-            double left = angle(frame, 0);
-            double right = angle(frame, 1);
-            if (side < 0) side = Double.isFinite(left) ? 0 : 1;
-            double angle = side == 0 ? left : right;
-            if (!Double.isFinite(angle)) {
+            double angle = angle(frame, side);
+            if (!Double.isFinite(angle)) continue;
+            if (lastVisibleMs >= 0 && frame.timeMs() - lastVisibleMs > MAX_TRACKING_GAP_MS) {
                 standingMs = -1;
                 bottomMs = -1;
                 minimumAngle = 180;
-                side = -1;
-                continue;
             }
+            lastVisibleMs = frame.timeMs();
             if (angle >= STANDING_ANGLE) {
                 if (bottomMs >= 0) {
                     repetitions.add(new Repetition(standingMs, bottomMs, frame.timeMs(), side));
@@ -36,13 +54,11 @@ final class SquatRepetitions {
                 standingMs = frame.timeMs();
                 bottomMs = -1;
                 minimumAngle = 180;
-                side = -1;
             } else if (standingMs >= 0 && angle <= BENT_ANGLE && angle < minimumAngle) {
                 minimumAngle = angle;
                 bottomMs = frame.timeMs();
             }
         }
-        return repetitions;
     }
 
     static boolean isStanding(PoseVideoAnalyzer.Frame frame, int side) {
