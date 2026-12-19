@@ -94,4 +94,14 @@
     <string name="repetition_heading">%1$d번째 스쿼트</string>
     <string name="chat_close">닫기</string>
     <string name="evidence_loading">영상에서 장면을 불러오는 중…</string>
+    <string name="motion_descent">하강 · %1$.1f초</string>
+    <string name="motion_typical">이번 세트 중앙값 %1$.1f초</string>
+    <string name="motion_tempo_fast">다른 반복보다 빨리 내려갔어요. 다음 세트에서는 내려가는 동안 일정한 박자로 세어 보세요.</string>
+    <string name="motion_tempo_slow">다른 반복보다 천천히 내려갔어요. 이 속도가 편했다면 다음 세트에서 같은 박자를 반복해 보세요.</string>
+    <string name="motion_tempo_steady">세트에서 주로 나온 속도와 비슷해요. 다음에도 이 박자를 유지해 보세요.</string>
+    <string name="motion_tempo_short_set">3회 이상 감지되면 같은 세트의 다른 반복과 비교해요.</string>
+    <string name="motion_ascent_unreadable">상승 초반 · 상체 변화를 비교할 수 있는 연속 장면이 부족해요.</string>
+    <string name="motion_ascent_lean">상승 초반 · 최저점보다 상체가 약 %1$.0f° 더 숙여졌어요. 다음 세트에서는 올라오기 시작할 때 가슴과 골반을 함께 올리는 데 집중해 보세요.</string>
+    <string name="motion_ascent_steady">상승 초반 · 상체 기울기 변화 %1$+.0f°. 눈에 띄는 추가 숙임은 감지되지 않았어요.</string>
+    <string name="motion_ascent_scene">상승 초반 · %1$.1f초 장면 보기</string>
 </resources>

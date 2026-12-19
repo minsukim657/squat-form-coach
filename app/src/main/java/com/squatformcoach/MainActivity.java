@@ -209,6 +209,8 @@ public final class MainActivity extends Activity {
             analysisStatus.append("\n" + getString(R.string.pose_decode_partial));
         }
         var repetitions = SquatRepetitions.find(result.frames());
+        double typicalDescent = repetitions.isEmpty() ? 0 : SquatMotion.median(repetitions.stream()
+                .mapToDouble(SquatMotion::descentSeconds).sorted().toArray());
         analysisStatus.append("\n" + getString(R.string.repetition_count, repetitions.size()));
         if (repetitions.isEmpty()) analysisStatus.append("\n" + getString(R.string.repetition_none));
         int depthMet = 0;
@@ -222,6 +224,31 @@ public final class MainActivity extends Activity {
             var repetition = repetitions.get(index);
             LinearLayout card = repetitionCard(index + 1);
             var depth = SquatDepth.assess(result.frames(), repetition);
+            double descent = SquatMotion.descentSeconds(repetition);
+            double tolerance = Math.max(SquatMotion.MIN_TEMPO_DIFFERENCE, typicalDescent * 0.25);
+            int tempoTip = repetitions.size() < 3 ? R.string.motion_tempo_short_set
+                    : descent < typicalDescent - tolerance ? R.string.motion_tempo_fast
+                    : descent > typicalDescent + tolerance ? R.string.motion_tempo_slow
+                    : R.string.motion_tempo_steady;
+            TextView motion = resultText();
+            motion.setText(getString(R.string.motion_descent, descent));
+            if (repetitions.size() >= 3) {
+                motion.append("\n" + getString(R.string.motion_typical, typicalDescent));
+            }
+            motion.append("\n" + getString(tempoTip));
+            var ascent = SquatMotion.ascent(result.frames(), repetition);
+            if (ascent == null) {
+                motion.append("\n\n" + getString(R.string.motion_ascent_unreadable));
+            } else {
+                boolean leans = ascent.change() >= SquatMotion.LEAN_THRESHOLD;
+                motion.append("\n\n" + getString(leans ? R.string.motion_ascent_lean
+                        : R.string.motion_ascent_steady, ascent.change()));
+            }
+            card.addView(motion);
+            if (ascent != null && ascent.change() >= SquatMotion.LEAN_THRESHOLD) {
+                addEvidenceButton(card, getString(R.string.motion_ascent_scene,
+                        ascent.timeMs() / 1000.0), ascent.timeMs());
+            }
             if (depth.status() == SquatDepth.Status.HIGH
                     || depth.status() == SquatDepth.Status.MEETS
                     || depth.status() == SquatDepth.Status.NEAR_PARALLEL) {
@@ -267,7 +294,8 @@ public final class MainActivity extends Activity {
                 case UNREADABLE -> R.string.heel_unreadable;
             });
             card.addView(heelFeedback);
-            String chatContext = feedback.getText() + "\n" + measurement + "\n" + heelFeedback.getText();
+            String chatContext = feedback.getText() + "\n" + measurement + "\n"
+                    + motion.getText() + "\n" + heelFeedback.getText();
             addChatButton(card, source, repetition.bottomMs(), chatContext);
             if (heel.status() == SquatHeel.Status.REVIEW) {
                 addEvidenceButton(card, getString(R.string.heel_baseline, heel.baselineMs() / 1000.0),
