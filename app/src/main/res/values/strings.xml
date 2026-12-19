@@ -66,4 +66,6 @@
     <string name="chat_frame_error">이 장면을 영상에서 읽지 못했어요.</string>
     <string name="chat_turn">%1$s\n나: %2$s\n코치: %3$s\n</string>
     <string name="chat_frame_context">선택한 장면: %1$.1f초</string>
+    <string name="repetition_heading">%1$d번째 스쿼트</string>
+    <string name="chat_close">닫기</string>
 </resources>

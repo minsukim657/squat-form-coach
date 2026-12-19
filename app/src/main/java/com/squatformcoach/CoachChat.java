@@ -25,9 +25,12 @@ final class CoachChat {
     static void show(Activity activity, Executor executor, Uri source, long timeMs, String context) {
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(24, 12, 24, 12);
+        float density = activity.getResources().getDisplayMetrics().density;
+        int spacing = Math.round(16 * density);
+        content.setPadding(spacing, spacing / 2, spacing, spacing / 2);
         TextView notice = new TextView(activity);
         notice.setText(activity.getString(R.string.chat_notice, timeMs / 1000.0));
+        notice.setTextColor(activity.getColor(R.color.coach_muted));
         content.addView(notice);
         ImageView preview = new ImageView(activity);
         preview.setContentDescription(activity.getString(R.string.chat_image));
@@ -35,6 +38,9 @@ final class CoachChat {
         preview.setMaxHeight((int) (180 * activity.getResources().getDisplayMetrics().density));
         content.addView(preview);
         TextView transcript = new TextView(activity);
+        transcript.setTextSize(15);
+        transcript.setTextColor(activity.getColor(R.color.coach_ink));
+        transcript.setLineSpacing(spacing / 4f, 1);
         content.addView(transcript);
         EditText input = new EditText(activity);
         input.setHint(R.string.chat_hint);
@@ -43,7 +49,7 @@ final class CoachChat {
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(content);
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(R.string.chat_title)
-                .setView(scroll).setNegativeButton(android.R.string.cancel, null)
+                .setView(scroll).setNegativeButton(R.string.chat_close, null)
                 .setPositiveButton(R.string.chat_send, null).show();
         Button send = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
         send.setEnabled(false);

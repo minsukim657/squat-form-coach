@@ -119,6 +119,12 @@ public final class MainActivity extends Activity {
         video.setVisibility(View.VISIBLE);
         analyzeButton.setVisibility(View.VISIBLE);
         prepareVideo(uri, positionMillis);
+        scrollTo(video);
+    }
+
+    private void scrollTo(View target) {
+        android.widget.ScrollView screen = findViewById(R.id.screen);
+        screen.post(() -> screen.smoothScrollTo(0, target.getTop()));
     }
 
     private void prepareVideo(Uri uri, int positionMillis) {
@@ -148,6 +154,7 @@ public final class MainActivity extends Activity {
                     if (generation == analysisGeneration) {
                         prepareVideo(source, position);
                         showPoseResult(result, source);
+                        scrollTo(analysisStatus);
                     }
                 });
             } catch (PoseVideoAnalyzer.VideoTooLongException e) {
@@ -210,11 +217,12 @@ public final class MainActivity extends Activity {
         int heelScored = 0;
         for (int index = 0; index < repetitions.size(); index++) {
             var repetition = repetitions.get(index);
+            LinearLayout card = repetitionCard(index + 1);
             var depth = SquatDepth.assess(result.frames(), repetition);
             if (depth.status() == SquatDepth.Status.MEETS) depthMet++;
             if (depth.status() == SquatDepth.Status.MEETS
                     || depth.status() == SquatDepth.Status.HIGH) depthScored++;
-            TextView feedback = new TextView(this);
+            TextView feedback = resultText();
             int message = switch (depth.status()) {
                 case MEETS -> R.string.depth_meets;
                 case HIGH -> R.string.depth_high;
@@ -225,27 +233,27 @@ public final class MainActivity extends Activity {
             if (Double.isFinite(depth.angle())) {
                 feedback.append("\n" + getString(R.string.depth_angle, depth.angle()));
             }
-            repetitionResults.addView(feedback);
-            addEvidenceButton(getString(R.string.repetition_bottom, index + 1,
+            card.addView(feedback);
+            addEvidenceButton(card, getString(R.string.repetition_bottom, index + 1,
                     repetition.bottomMs() / 1000.0), repetition.bottomMs());
             var heel = SquatHeel.assess(result.frames(), repetition);
             if (heel.status() == SquatHeel.Status.REVIEW) heelReview++;
             if (heel.status() != SquatHeel.Status.UNREADABLE) heelScored++;
-            TextView heelFeedback = new TextView(this);
+            TextView heelFeedback = resultText();
             heelFeedback.setText(switch (heel.status()) {
                 case REVIEW -> R.string.heel_review;
                 case NO_SIGNAL -> R.string.heel_no_signal;
                 case UNREADABLE -> R.string.heel_unreadable;
             });
-            repetitionResults.addView(heelFeedback);
+            card.addView(heelFeedback);
             String chatContext = feedback.getText() + "\n" + heelFeedback.getText();
-            addChatButton(source, repetition.bottomMs(), chatContext);
+            addChatButton(card, source, repetition.bottomMs(), chatContext);
             if (heel.status() == SquatHeel.Status.REVIEW) {
-                addEvidenceButton(getString(R.string.heel_baseline, repetition.startMs() / 1000.0),
+                addEvidenceButton(card, getString(R.string.heel_baseline, repetition.startMs() / 1000.0),
                         repetition.startMs());
-                addEvidenceButton(getString(R.string.heel_evidence, heel.evidenceMs() / 1000.0),
+                addEvidenceButton(card, getString(R.string.heel_evidence, heel.evidenceMs() / 1000.0),
                         heel.evidenceMs());
-                addChatButton(source, heel.evidenceMs(), chatContext);
+                addChatButton(card, source, heel.evidenceMs(), chatContext);
             }
         }
         if (!repetitions.isEmpty()) {
@@ -309,27 +317,61 @@ public final class MainActivity extends Activity {
                 current, getString(change)));
     }
 
-    private void addEvidenceButton(String label, long timeMs) {
-        Button button = new Button(this);
+    private LinearLayout repetitionCard(int number) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackgroundResource(R.drawable.coach_card);
+        card.setPadding(dp(16), dp(14), dp(16), dp(16));
+        LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-1, -2);
+        layout.topMargin = dp(12);
+        repetitionResults.addView(card, layout);
+        TextView title = resultText();
+        title.setText(getString(R.string.repetition_heading, number));
+        title.setTextSize(20);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        card.addView(title);
+        return card;
+    }
+
+    private TextView resultText() {
+        TextView text = new TextView(this);
+        text.setTextColor(getColor(R.color.coach_ink));
+        text.setTextSize(15);
+        text.setLineSpacing(dp(3), 1);
+        text.setPadding(0, dp(6), 0, dp(6));
+        return text;
+    }
+
+    private Button resultButton(LinearLayout card, int style) {
+        Button button = new Button(new android.view.ContextThemeWrapper(this, style));
+        LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-1, -2);
+        layout.topMargin = dp(8);
+        card.addView(button, layout);
+        return button;
+    }
+
+    private int dp(int value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void addEvidenceButton(LinearLayout card, String label, long timeMs) {
+        Button button = resultButton(card, R.style.CoachSecondary);
         button.setText(label);
         button.setOnClickListener(view -> {
             video.pause();
             video.seekTo((int) timeMs);
-            android.widget.ScrollView screen = findViewById(R.id.screen);
-            screen.smoothScrollTo(0, video.getTop());
+            scrollTo(video);
         });
-        repetitionResults.addView(button);
     }
 
-    private void addChatButton(Uri source, long timeMs, String context) {
-        Button button = new Button(this);
+    private void addChatButton(LinearLayout card, Uri source, long timeMs, String context) {
+        Button button = resultButton(card, R.style.CoachAction);
         button.setText(getString(R.string.chat_open, timeMs / 1000.0));
         button.setOnClickListener(view -> {
             video.pause();
             CoachChat.show(this, analysisExecutor, source, timeMs,
                     getString(R.string.chat_frame_context, timeMs / 1000.0) + "\n" + context);
         });
-        repetitionResults.addView(button);
     }
 
     private void reportAnalysisError(int generation, Uri source, int position, int message) {

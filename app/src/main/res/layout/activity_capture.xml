@@ -2,7 +2,7 @@
     android:id="@+id/capture_screen"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F4F7F5">
+    android:background="@color/coach_background">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -35,6 +35,8 @@
 
         <Button
             android:id="@+id/record_button"
+            style="@style/CoachAction"
+            android:layout_marginTop="8dp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:enabled="false"
@@ -42,6 +44,8 @@
 
         <Button
             android:id="@+id/capture_back"
+            style="@style/CoachSecondary"
+            android:layout_marginTop="8dp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/capture_back" />
