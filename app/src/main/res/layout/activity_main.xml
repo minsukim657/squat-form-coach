@@ -90,16 +90,6 @@
             android:textColor="#142C27"
             android:visibility="gone" />
 
-        <LinearLayout
-            android:id="@+id/coaching"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/coach_card"
-            android:orientation="vertical"
-            android:padding="16dp"
-            android:visibility="gone" />
-
         <ImageView
             android:id="@+id/pose_preview"
             android:layout_width="match_parent"
@@ -113,6 +103,16 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical" />
+
+        <LinearLayout
+            android:id="@+id/coaching"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/coach_card"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/comparison"

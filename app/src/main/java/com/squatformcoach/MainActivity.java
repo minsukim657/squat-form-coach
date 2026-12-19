@@ -234,22 +234,10 @@ public final class MainActivity extends Activity {
                     : descent < typicalDescent - tolerance ? R.string.motion_tempo_fast
                     : descent > typicalDescent + tolerance ? R.string.motion_tempo_slow
                     : R.string.motion_tempo_steady;
-            TextView motion = resultText();
-            motion.setText(getString(R.string.motion_descent, descent));
-            if (repetitions.size() >= 3) {
-                motion.append("\n" + getString(R.string.motion_typical, typicalDescent));
-            }
-            motion.append("\n" + getString(tempoTip));
             var ascent = SquatMotion.ascent(result.frames(), repetition);
             motionSamples.add(new SquatMotion.Sample(index + 1, depth.status(), descent, ascent));
-            if (ascent == null) {
-                motion.append("\n\n" + getString(R.string.motion_ascent_unreadable));
-            } else {
-                boolean leans = ascent.change() >= SquatMotion.LEAN_THRESHOLD;
-                motion.append("\n\n" + getString(leans ? R.string.motion_ascent_lean
-                        : R.string.motion_ascent_steady, ascent.change()));
-            }
-            card.addView(motion);
+            String review = addRepetitionFeedback(card, depth.status(), descent, tempoTip,
+                    typicalDescent, ascent);
             if (ascent != null && ascent.change() >= SquatMotion.LEAN_THRESHOLD) {
                 addEvidenceButton(card, getString(R.string.motion_ascent_scene,
                         ascent.timeMs() / 1000.0), ascent.timeMs());
@@ -270,16 +258,6 @@ public final class MainActivity extends Activity {
             if (depth.status() == SquatDepth.Status.NEAR_PARALLEL) nearParallel++;
             if (depth.status() == SquatDepth.Status.MEETS
                     || depth.status() == SquatDepth.Status.HIGH) depthScored++;
-            TextView feedback = resultText();
-            int message = switch (depth.status()) {
-                case MEETS -> R.string.depth_meets;
-                case HIGH -> R.string.depth_high;
-                case NEAR_PARALLEL -> R.string.depth_near_parallel;
-                case UNSTABLE -> R.string.depth_unstable;
-                case UNREADABLE -> R.string.depth_unreadable;
-            };
-            feedback.setText(getString(message, index + 1));
-            card.addView(feedback);
             String measurement = Double.isFinite(depth.angle())
                     ? getString(R.string.depth_angle, depth.angle()) : getString(R.string.depth_reference);
             Button details = resultButton(card, R.style.CoachSecondary);
@@ -299,8 +277,7 @@ public final class MainActivity extends Activity {
                 case UNREADABLE -> R.string.heel_unreadable;
             });
             card.addView(heelFeedback);
-            String chatContext = feedback.getText() + "\n" + measurement + "\n"
-                    + motion.getText() + "\n" + heelFeedback.getText();
+            String chatContext = review + "\n" + measurement + "\n" + heelFeedback.getText();
             addChatButton(card, source, repetition.bottomMs(), chatContext);
             if (heel.status() == SquatHeel.Status.REVIEW) {
                 addEvidenceButton(card, getString(R.string.heel_baseline, heel.baselineMs() / 1000.0),
@@ -353,13 +330,54 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private String addRepetitionFeedback(LinearLayout card, SquatDepth.Status depth,
+            double descent, int tempoTip, double typicalDescent, SquatMotion.Ascent ascent) {
+        boolean leans = ascent != null && ascent.change() >= SquatMotion.LEAN_THRESHOLD;
+        var strengths = new java.util.ArrayList<String>();
+        var limitations = new java.util.ArrayList<String>();
+        if (depth == SquatDepth.Status.MEETS || depth == SquatDepth.Status.NEAR_PARALLEL) {
+            strengths.add(getString(depth == SquatDepth.Status.MEETS
+                    ? R.string.rep_depth_met : R.string.rep_depth_near));
+        } else {
+            limitations.add(getString(depth == SquatDepth.Status.HIGH
+                    ? R.string.rep_depth_high : R.string.rep_depth_unclear));
+        }
+        if (ascent == null) limitations.add(getString(R.string.motion_ascent_unreadable));
+        else if (leans) limitations.add(getString(R.string.rep_lean, ascent.change()));
+        else strengths.add(getString(R.string.rep_ascent_steady));
+        String timing = getString(R.string.motion_descent, descent);
+        if (tempoTip == R.string.motion_tempo_steady) {
+            strengths.add(getString(R.string.rep_tempo_steady, descent));
+        } else if (tempoTip != R.string.motion_tempo_short_set) {
+            limitations.add(getString(R.string.rep_tempo_diff, descent, typicalDescent));
+        } else {
+            TextView timingView = resultText();
+            timingView.setText(timing);
+            card.addView(timingView);
+        }
+        String good = strengths.isEmpty() ? getString(R.string.rep_no_strength) : String.join("\n", strengths);
+        String concern = limitations.isEmpty() ? getString(R.string.rep_no_concern) : String.join("\n", limitations);
+        String next;
+        if (leans) next = getString(R.string.rep_try_lean);
+        else if (depth == SquatDepth.Status.HIGH) next = getString(R.string.rep_try_depth);
+        else if (tempoTip == R.string.motion_tempo_fast || tempoTip == R.string.motion_tempo_slow) {
+            next = getString(R.string.rep_try_tempo, typicalDescent);
+        } else if (ascent == null || depth == SquatDepth.Status.UNSTABLE
+                || depth == SquatDepth.Status.UNREADABLE) next = getString(R.string.rep_try_review);
+        else next = getString(R.string.rep_keep);
+        addCoachingStep(card, R.string.rep_good, good);
+        addCoachingStep(card, R.string.rep_concern, concern);
+        addCoachingStep(card, R.string.rep_next, next);
+        return String.join("\n", timing, good, concern, next);
+    }
+
     private void showCoaching(int shallow, int meets, int nearParallel,
             double depthSpread, int shallowestRep, int deepestRep,
             java.util.List<SquatMotion.Sample> samples, double typicalDescent,
             Uri source, java.util.List<SquatRepetitions.Repetition> repetitions) {
         LinearLayout coaching = findViewById(R.id.coaching);
         TextView title = resultText();
-        title.setText(R.string.coaching_title);
+        title.setText(R.string.session_review);
         title.setTextSize(20);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         coaching.addView(title);

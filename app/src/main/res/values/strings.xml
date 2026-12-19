@@ -129,4 +129,23 @@
     <string name="coaching_compare_reps">%1$d회차와 %2$d회차 장면 비교</string>
     <string name="coaching_reference_scene">참고할 %1$d회차 · %2$.1f초</string>
     <string name="coaching_target_scene">바꿔볼 %1$d회차 · %2$.1f초</string>
+    <string name="session_review">세트 총평</string>
+    <string name="rep_good">잘한 점</string>
+    <string name="rep_concern">아쉬운 점</string>
+    <string name="rep_next">개선할 점</string>
+    <string name="rep_depth_met">허벅지가 수평에 가까운 깊이까지 내려갔어요.</string>
+    <string name="rep_depth_near">최저점에서 골반과 무릎 높이가 비슷했어요.</string>
+    <string name="rep_depth_high">최저점에서도 골반이 무릎보다 높았어요.</string>
+    <string name="rep_depth_unclear">이 반복의 최저점 깊이는 영상에서 안정적으로 측정하기 어려웠어요.</string>
+    <string name="rep_lean">올라오기 시작할 때 상체가 약 %1$.0f° 더 숙여졌어요.</string>
+    <string name="rep_ascent_steady">올라오기 시작할 때 상체가 눈에 띄게 더 숙여지지 않았어요.</string>
+    <string name="rep_tempo_steady">내려가는 데 %1$.1f초가 걸렸고, 세트의 평소 박자와 비슷했어요.</string>
+    <string name="rep_tempo_diff">내려가는 데 %1$.1f초가 걸렸어요. 이 세트의 대표 박자는 %2$.1f초예요.</string>
+    <string name="rep_no_strength">잘한 점을 짚을 만큼 뚜렷하게 잡힌 동작이 없었어요.</string>
+    <string name="rep_no_concern">측정한 항목에서 뚜렷하게 바꿀 점이 감지되지 않았어요.</string>
+    <string name="rep_try_lean">다음에는 일어서기 시작할 때 가슴과 골반을 함께 올려 보세요.</string>
+    <string name="rep_try_depth">다음에는 편하게 내려갈 수 있는 범위에서 천천히 내려가며, 최저점의 골반과 무릎 높이를 비교해 보세요.</string>
+    <string name="rep_try_tempo">다음에는 내려가는 동안 약 %1$.1f초를 기준으로 일정하게 세어 보세요.</string>
+    <string name="rep_try_review">최저점 장면을 먼저 살펴보세요. 동작을 바꿀지는 측정값이 충분한 반복을 기준으로 정해요.</string>
+    <string name="rep_keep">다음 반복에서도 이 정도 깊이와 박자를 유지해 보세요.</string>
 </resources>
