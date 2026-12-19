@@ -39,6 +39,7 @@ public final class MainActivity extends Activity {
     private AnalysisHistory history;
     private RecentAnalysis recentAnalysis;
     private Button recentButton;
+    private java.util.Map<Long, PoseVideoAnalyzer.Frame> scenePoses = java.util.Collections.emptyMap();
     private java.util.Map<Long, byte[]> savedScenes = java.util.Collections.emptyMap();
     private final ExecutorService analysisExecutor = Executors.newSingleThreadExecutor();
     private Future<?> analysisJob;
@@ -176,12 +177,17 @@ public final class MainActivity extends Activity {
         if (repetitions.isEmpty() || result.preview() == null) return;
         var scenes = new java.util.HashMap<Long, byte[]>();
         try {
+            var times = new java.util.LinkedHashSet<Long>();
             for (var rep : repetitions) {
+                times.add(rep.startMs());
+                times.add(rep.bottomMs());
+            }
+            for (long time : times) {
                 if (Thread.currentThread().isInterrupted()) return;
                 try {
-                    var frame = CoachChat.readFrame(this, source, rep.bottomMs());
+                    var frame = CoachChat.readFrame(this, source, time);
                     try {
-                        scenes.put(rep.bottomMs(), RecentAnalysis.jpeg(frame));
+                        scenes.put(time, RecentAnalysis.jpeg(frame));
                     } finally {
                         frame.recycle();
                     }
@@ -249,26 +255,10 @@ public final class MainActivity extends Activity {
         }
 
         var frame = result.previewFrame();
-        var points = frame.landmarks();
-        Canvas canvas = new Canvas(result.preview());
-        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        paint.setColor(0xFF84F8BA);
-        paint.setStrokeWidth(3f);
-        int[][] connections = {{11, 12}, {11, 23}, {12, 24}, {23, 24}, {23, 25},
-                {24, 26}, {25, 27}, {26, 28}, {27, 29}, {28, 30}, {29, 31}, {30, 32}};
-        for (int[] connection : connections) {
-            var start = points.get(connection[0]);
-            var end = points.get(connection[1]);
-            if (start.visibility().orElse(0f) >= 0.5f && end.visibility().orElse(0f) >= 0.5f) {
-                canvas.drawLine(start.x() * frame.width(), start.y() * frame.height(),
-                        end.x() * frame.width(), end.y() * frame.height(), paint);
-            }
-        }
-        for (var point : points) {
-            if (point.visibility().orElse(0f) >= 0.5f) {
-                canvas.drawCircle(point.x() * frame.width(), point.y() * frame.height(), 3.5f, paint);
-            }
-        }
+        var poses = new java.util.HashMap<Long, PoseVideoAnalyzer.Frame>();
+        for (var sample : result.frames()) poses.put(sample.timeMs(), sample);
+        scenePoses = poses;
+        drawPose(result.preview(), frame);
         posePreview.setImageBitmap(result.preview());
         posePreview.setVisibility(View.VISIBLE);
         analysisStatus.setText(getString(R.string.pose_summary, result.detectedCount(),
@@ -333,8 +323,6 @@ public final class MainActivity extends Activity {
             details.setOnClickListener(view -> new android.app.AlertDialog.Builder(this)
                     .setTitle(R.string.depth_details).setMessage(measurement)
                     .setPositiveButton(R.string.chat_close, null).show());
-            addEvidenceButton(card, getString(R.string.repetition_bottom, index + 1,
-                    repetition.bottomMs() / 1000.0), repetition.bottomMs());
             var heel = SquatHeel.assess(result.frames(), repetition);
             TextView heelFeedback = resultText();
             heelFeedback.setText(switch (heel.status()) {
@@ -346,24 +334,20 @@ public final class MainActivity extends Activity {
             });
             card.addView(heelFeedback);
             String chatContext = review + "\n" + measurement + "\n" + heelFeedback.getText();
-            if (heel.status() == SquatHeel.Status.REVIEW) {
-                addEvidenceButton(card, getString(R.string.heel_baseline, heel.baselineMs() / 1000.0),
-                        heel.baselineMs());
+            Button comparePose = resultButton(card, R.style.CoachSecondary);
+            comparePose.setText(R.string.heel_compare);
+            int number = index + 1;
+            long standingMs = repetition.startMs();
+            comparePose.setOnClickListener(view -> {
+                video.pause();
+                showEvidence(source, getString(R.string.heel_compare),
+                        new long[]{standingMs, repetition.bottomMs()},
+                        new String[]{getString(R.string.heel_baseline, standingMs / 1000.0),
+                                getString(R.string.repetition_bottom, number, repetition.bottomMs() / 1000.0)});
+            });
+            if (heel.status() == SquatHeel.Status.REVIEW && heel.evidenceMs() != repetition.bottomMs()) {
                 addEvidenceButton(card, getString(R.string.heel_evidence, heel.evidenceMs() / 1000.0),
                         heel.evidenceMs());
-            } else if (heel.status() == SquatHeel.Status.UNREADABLE
-                    || heel.status() == SquatHeel.Status.LANDMARK_SHIFT) {
-                Button compareHeel = resultButton(card, R.style.CoachSecondary);
-                compareHeel.setText(R.string.heel_compare);
-                int number = index + 1;
-                long standingMs = heel.baselineMs() >= 0 ? heel.baselineMs() : repetition.startMs();
-                compareHeel.setOnClickListener(view -> {
-                    video.pause();
-                    showEvidence(source, getString(R.string.heel_compare),
-                            new long[]{standingMs, repetition.bottomMs()},
-                            new String[]{getString(R.string.heel_baseline, standingMs / 1000.0),
-                                    getString(R.string.repetition_bottom, number, repetition.bottomMs() / 1000.0)});
-                });
             }
             addChatButton(card, source, repetition.bottomMs(), chatContext);
         }
@@ -609,6 +593,30 @@ public final class MainActivity extends Activity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
+    private void drawPose(android.graphics.Bitmap bitmap, PoseVideoAnalyzer.Frame frame) {
+        if (frame == null || frame.landmarks().size() < 33) return;
+        var points = frame.landmarks();
+        Canvas canvas = new Canvas(bitmap);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(0xFF84F8BA);
+        paint.setStrokeWidth(3f);
+        int[][] connections = {{11, 12}, {11, 23}, {12, 24}, {23, 24}, {23, 25},
+                {24, 26}, {25, 27}, {26, 28}, {27, 29}, {28, 30}, {29, 31}, {30, 32}};
+        for (int[] connection : connections) {
+            var start = points.get(connection[0]);
+            var end = points.get(connection[1]);
+            if (start.visibility().orElse(0f) >= 0.5f && end.visibility().orElse(0f) >= 0.5f) {
+                canvas.drawLine(start.x() * bitmap.getWidth(), start.y() * bitmap.getHeight(),
+                        end.x() * bitmap.getWidth(), end.y() * bitmap.getHeight(), paint);
+            }
+        }
+        for (var point : points) {
+            if (point.visibility().orElse(0f) >= 0.5f) {
+                canvas.drawCircle(point.x() * bitmap.getWidth(), point.y() * bitmap.getHeight(), 3.5f, paint);
+            }
+        }
+    }
+
     private void addEvidenceButton(LinearLayout card, String label, long timeMs) {
         Button button = resultButton(card, R.style.CoachSecondary);
         button.setText(label);
@@ -674,11 +682,19 @@ public final class MainActivity extends Activity {
 
     private android.graphics.Bitmap readEvidence(Uri source, long timeMs) throws IOException {
         byte[] jpeg = savedScenes.get(timeMs);
-        if (jpeg != null) {
-            var bitmap = android.graphics.BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
-            if (bitmap != null) return bitmap;
+        var options = new android.graphics.BitmapFactory.Options();
+        options.inMutable = true;
+        var bitmap = jpeg == null ? null
+                : android.graphics.BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length, options);
+        if (bitmap == null) bitmap = CoachChat.readFrame(this, source, timeMs);
+        if (!bitmap.isMutable()) {
+            var decoded = bitmap;
+            bitmap = decoded.copy(android.graphics.Bitmap.Config.ARGB_8888, true);
+            decoded.recycle();
+            if (bitmap == null) throw new IOException("Could not prepare evidence image");
         }
-        return CoachChat.readFrame(this, source, timeMs);
+        drawPose(bitmap, scenePoses.get(timeMs));
+        return bitmap;
     }
 
     private void reportAnalysisError(int generation, Uri source, int position, int message) {
@@ -694,6 +710,7 @@ public final class MainActivity extends Activity {
     private void resetAnalysis() {
         analysisGeneration++;
         savedScenes = java.util.Collections.emptyMap();
+        scenePoses = java.util.Collections.emptyMap();
         LinearLayout coaching = findViewById(R.id.coaching);
         coaching.removeAllViews();
         coaching.setVisibility(View.GONE);
