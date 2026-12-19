@@ -325,7 +325,8 @@ public final class MainActivity extends Activity {
         }
         if (!repetitions.isEmpty()) {
             showCoaching(depthScored - depthMet, depthMet, nearParallel,
-                    shallowest - deepest, shallowestRep, deepestRep, motionSamples, typicalDescent);
+                    shallowest - deepest, shallowestRep, deepestRep, motionSamples, typicalDescent,
+                    source, repetitions);
             var descentStats = motionSamples.stream().mapToDouble(SquatMotion.Sample::descent)
                     .summaryStatistics();
             double tempoSpread = descentStats.getCount() >= 3
@@ -354,7 +355,8 @@ public final class MainActivity extends Activity {
 
     private void showCoaching(int shallow, int meets, int nearParallel,
             double depthSpread, int shallowestRep, int deepestRep,
-            java.util.List<SquatMotion.Sample> samples, double typicalDescent) {
+            java.util.List<SquatMotion.Sample> samples, double typicalDescent,
+            Uri source, java.util.List<SquatRepetitions.Repetition> repetitions) {
         LinearLayout coaching = findViewById(R.id.coaching);
         TextView title = resultText();
         title.setText(R.string.coaching_title);
@@ -367,11 +369,32 @@ public final class MainActivity extends Activity {
         if (guidance != null) {
             var target = guidance.target();
             var reference = guidance.reference();
-            observation.setText(getString(guidance.lean() ? R.string.coaching_combined_lean
-                    : R.string.coaching_combined_depth, target.number(), target.descent(),
-                    reference.number(), reference.descent()));
-            next.setText(getString(guidance.lean() ? R.string.coaching_combined_lean_next
-                    : R.string.coaching_combined_depth_next, reference.number(), reference.descent()));
+            addCoachingStep(coaching, R.string.coaching_keep_label,
+                    getString(R.string.coaching_keep_example, reference.number(), reference.descent()));
+            addCoachingStep(coaching, R.string.coaching_change_label,
+                    guidance.lean()
+                            ? getString(R.string.coaching_change_lean, target.number(), reference.number())
+                            : getString(R.string.coaching_change_depth, target.number(), target.descent(),
+                                    reference.number(), reference.descent()));
+            boolean targetsLast = target.number() == repetitions.size();
+            addCoachingStep(coaching, R.string.coaching_recheck_label,
+                    getString(guidance.lean() ? R.string.coaching_recheck_lean
+                            : targetsLast ? R.string.coaching_recheck_last : R.string.coaching_recheck_depth));
+            var referenceRep = repetitions.get(reference.number() - 1);
+            var targetRep = repetitions.get(target.number() - 1);
+            long referenceTime = guidance.lean() ? reference.ascent().timeMs() : referenceRep.bottomMs();
+            long targetTime = guidance.lean() ? target.ascent().timeMs() : targetRep.bottomMs();
+            String label = getString(R.string.coaching_compare_reps, reference.number(), target.number());
+            Button compare = resultButton(coaching, R.style.CoachSecondary);
+            compare.setText(label);
+            compare.setOnClickListener(view -> {
+                video.pause();
+                showEvidence(source, label, new long[]{referenceTime, targetTime}, new String[]{
+                        getString(R.string.coaching_reference_scene, reference.number(), referenceTime / 1000.0),
+                        getString(R.string.coaching_target_scene, target.number(), targetTime / 1000.0)});
+            });
+            coaching.setVisibility(View.VISIBLE);
+            return;
         } else if (shallow > 0) {
             observation.setText(getString(R.string.coaching_shallow_rep, shallow, shallowestRep));
             next.setText(R.string.coaching_try_depth);
@@ -392,6 +415,16 @@ public final class MainActivity extends Activity {
         coaching.addView(observation);
         coaching.addView(next);
         coaching.setVisibility(View.VISIBLE);
+    }
+
+    private void addCoachingStep(LinearLayout card, int heading, String description) {
+        TextView label = resultText();
+        label.setText(heading);
+        label.setTypeface(null, android.graphics.Typeface.BOLD);
+        card.addView(label);
+        TextView detail = resultText();
+        detail.setText(description);
+        card.addView(detail);
     }
 
     private void showHistory() {

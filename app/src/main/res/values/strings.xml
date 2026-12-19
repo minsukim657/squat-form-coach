@@ -117,4 +117,16 @@
     <string name="history_last_shallower">더 얕아졌어요</string>
     <string name="history_last_depth_missing">마지막 반복 깊이 · 두 영상에서 마지막 반복의 깊이가 측정되어야 비교할 수 있어요.</string>
     <string name="history_small_change">뚜렷한 변화 없음</string>
+    <string name="coaching_keep_label">유지할 점</string>
+    <string name="coaching_change_label">다음 세트에서 바꿀 점</string>
+    <string name="coaching_recheck_label">다시 찍으면 볼 점</string>
+    <string name="coaching_keep_example">%1$d회차는 약 %2$.1f초 동안 내려가 평행 수준에 가깝거나 그보다 깊었어요. 올라오기 시작할 때 상체가 더 숙여지는 뚜렷한 신호도 없었어요.</string>
+    <string name="coaching_change_depth">%1$d회차는 %2$.1f초 만에 내려갔고, 가장 낮은 지점에서도 골반이 무릎보다 높았어요. 다음에는 %3$d회차처럼 약 %4$.1f초 동안 같은 박자로 내려가 보세요. 편하게 내려갈 수 있는 깊이에서 올라오면 돼요.</string>
+    <string name="coaching_change_lean">%1$d회차는 올라오기 시작할 때 상체가 더 숙여졌어요. 다음에는 %2$d회차 장면을 보고, 일어설 때 가슴과 골반을 함께 올려 보세요.</string>
+    <string name="coaching_recheck_last">같은 옆 각도에서 찍고 ‘이전과 현재 비교’에서 하강 박자가 더 일정해졌는지, 마지막 반복이 더 깊어졌는지 확인해요.</string>
+    <string name="coaching_recheck_depth">같은 옆 각도에서 찍고, 평행보다 높았던 반복이 줄었는지 확인해요.</string>
+    <string name="coaching_recheck_lean">같은 옆 각도에서 찍고, 올라오기 시작할 때 상체가 전보다 덜 숙여졌는지 확인해요.</string>
+    <string name="coaching_compare_reps">%1$d회차와 %2$d회차 장면 비교</string>
+    <string name="coaching_reference_scene">참고할 %1$d회차 · %2$.1f초</string>
+    <string name="coaching_target_scene">바꿔볼 %1$d회차 · %2$.1f초</string>
 </resources>
