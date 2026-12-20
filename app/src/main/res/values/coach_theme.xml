@@ -4,6 +4,8 @@
     <color name="coach_green">#194D3B</color>
     <color name="coach_mint">#DDEDE2</color>
     <color name="coach_muted">#486057</color>
+    <color name="coach_caution_surface">#FFF3E3</color>
+    <color name="coach_caution_ink">#714619</color>
     <style name="CoachTheme" parent="android:style/Theme.Material.Light.NoActionBar">
         <item name="android:fontFamily">sans-serif</item>
         <item name="android:colorAccent">@color/coach_green</item>

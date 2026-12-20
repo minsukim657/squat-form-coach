@@ -156,4 +156,14 @@
     <string name="chat_access_code">시연용 접근 코드</string>
     <string name="chat_remote_error">응답을 받지 못했어요. 인터넷 연결과 서버 주소, 접근 코드를 확인해 주세요.</string>
     <string name="chat_thinking">AI 코치가 답변을 준비하고 있어요…</string>
+    <string name="ui_depth">스쿼트 깊이</string>
+    <string name="ui_descent">내려가는 시간</string>
+    <string name="ui_seconds">%1$.1f초</string>
+    <string name="ui_depth_met">기준 도달</string>
+    <string name="ui_depth_near">평행에 가까움</string>
+    <string name="ui_depth_high">평행보다 높음</string>
+    <string name="ui_depth_unknown">측정 보류</string>
+    <string name="ui_evidence_open">측정 근거와 장면 보기</string>
+    <string name="ui_evidence_close">측정 근거 접기</string>
+    <string name="ui_summary_shortcut">세트 총평 바로 보기</string>
 </resources>

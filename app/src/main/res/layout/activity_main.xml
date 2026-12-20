@@ -45,14 +45,15 @@
                 android:layout_marginTop="20dp"
                 android:text="@string/open_camera" />
 
-            <Button
-                android:id="@+id/pick_video"
-                style="@style/CoachAction"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="@string/pick_video" />
         </LinearLayout>
+
+        <Button
+            android:id="@+id/pick_video"
+            style="@style/CoachSecondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/pick_video" />
 
         <Button
             android:id="@+id/recent_analysis"
@@ -97,6 +98,15 @@
             android:layout_marginTop="12dp"
             android:accessibilityLiveRegion="polite"
             android:textColor="#142C27"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/summary_shortcut"
+            style="@style/CoachSecondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@string/ui_summary_shortcut"
             android:visibility="gone" />
 
         <ImageView

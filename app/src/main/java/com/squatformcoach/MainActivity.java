@@ -348,6 +348,9 @@ public final class MainActivity extends Activity {
         double typicalDescent = repetitions.isEmpty() ? 0 : SquatMotion.median(repetitions.stream()
                 .mapToDouble(SquatMotion::descentSeconds).sorted().toArray());
         analysisStatus.append("\n" + getString(R.string.repetition_count, repetitions.size()));
+        Button summaryShortcut = findViewById(R.id.summary_shortcut);
+        summaryShortcut.setVisibility(repetitions.isEmpty() ? View.GONE : View.VISIBLE);
+        summaryShortcut.setOnClickListener(view -> scrollTo(findViewById(R.id.coaching)));
         if (repetitions.isEmpty()) analysisStatus.append("\n" + getString(R.string.repetition_none));
         int depthMet = 0;
         int depthScored = 0;
@@ -371,6 +374,7 @@ public final class MainActivity extends Activity {
                     : descent > typicalDescent + tolerance ? R.string.motion_tempo_slow
                     : R.string.motion_tempo_steady;
             var ascent = SquatMotion.ascent(result.frames(), repetition);
+            addRepMetrics(card, depth.status(), descent);
             motionSamples.add(new SquatMotion.Sample(index + 1, depth.status(), descent, ascent));
             String review = addRepetitionFeedback(card, depth.status(), descent, tempoTip,
                     typicalDescent, ascent);
@@ -396,7 +400,18 @@ public final class MainActivity extends Activity {
                     || depth.status() == SquatDepth.Status.HIGH) depthScored++;
             String measurement = Double.isFinite(depth.angle())
                     ? getString(R.string.depth_angle, depth.angle()) : getString(R.string.depth_reference);
-            Button details = resultButton(card, R.style.CoachSecondary);
+            LinearLayout evidence = new LinearLayout(this);
+            evidence.setOrientation(LinearLayout.VERTICAL);
+            evidence.setVisibility(View.GONE);
+            Button expand = resultButton(card, R.style.CoachSecondary);
+            expand.setText(R.string.ui_evidence_open);
+            expand.setOnClickListener(view -> {
+                boolean open = evidence.getVisibility() != View.VISIBLE;
+                evidence.setVisibility(open ? View.VISIBLE : View.GONE);
+                expand.setText(open ? R.string.ui_evidence_close : R.string.ui_evidence_open);
+            });
+            card.addView(evidence);
+            Button details = resultButton(evidence, R.style.CoachSecondary);
             details.setText(R.string.depth_details);
             details.setOnClickListener(view -> new android.app.AlertDialog.Builder(this)
                     .setTitle(R.string.depth_details).setMessage(measurement)
@@ -410,9 +425,9 @@ public final class MainActivity extends Activity {
                 case LANDMARK_SHIFT -> R.string.heel_landmark_shift;
                 case UNREADABLE -> R.string.heel_unreadable;
             });
-            card.addView(heelFeedback);
+            evidence.addView(heelFeedback);
             String chatContext = review + "\n" + measurement + "\n" + heelFeedback.getText();
-            Button comparePose = resultButton(card, R.style.CoachSecondary);
+            Button comparePose = resultButton(evidence, R.style.CoachSecondary);
             comparePose.setText(R.string.heel_compare);
             int number = index + 1;
             long standingMs = repetition.startMs();
@@ -424,7 +439,7 @@ public final class MainActivity extends Activity {
                                 getString(R.string.repetition_bottom, number, repetition.bottomMs() / 1000.0)});
             });
             if (heel.status() == SquatHeel.Status.REVIEW && heel.evidenceMs() != repetition.bottomMs()) {
-                addEvidenceButton(card, getString(R.string.heel_evidence, heel.evidenceMs() / 1000.0),
+                addEvidenceButton(evidence, getString(R.string.heel_evidence, heel.evidenceMs() / 1000.0),
                         heel.evidenceMs());
             }
             addChatButton(card, source, repetition.bottomMs(), chatContext);
@@ -565,13 +580,67 @@ public final class MainActivity extends Activity {
     }
 
     private void addCoachingStep(LinearLayout card, int heading, String description) {
+        LinearLayout section = new LinearLayout(this);
+        section.setOrientation(LinearLayout.VERTICAL);
+        section.setPadding(dp(12), dp(4), dp(12), dp(8));
+        boolean positive = heading == R.string.rep_good || heading == R.string.coaching_keep_label;
+        boolean concern = heading == R.string.rep_concern;
+        section.setBackground(panelBackground(getColor(positive ? R.color.coach_mint
+                : concern ? R.color.coach_caution_surface : R.color.coach_background)));
+        var params = new LinearLayout.LayoutParams(-1, -2);
+        params.topMargin = dp(8);
+        card.addView(section, params);
         TextView label = resultText();
         label.setText(heading);
         label.setTypeface(null, android.graphics.Typeface.BOLD);
-        card.addView(label);
+        label.setTextSize(13);
+        label.setTextColor(getColor(concern ? R.color.coach_caution_ink : R.color.coach_green));
+        section.addView(label);
         TextView detail = resultText();
         detail.setText(description);
-        card.addView(detail);
+        section.addView(detail);
+    }
+
+    private android.graphics.drawable.GradientDrawable panelBackground(int color) {
+        var background = new android.graphics.drawable.GradientDrawable();
+        background.setColor(color);
+        background.setCornerRadius(dp(14));
+        return background;
+    }
+
+    private void addRepMetrics(LinearLayout card, SquatDepth.Status depth, double descent) {
+        LinearLayout row = new LinearLayout(this);
+        row.setBaselineAligned(false);
+        int depthLabel = switch (depth) {
+            case MEETS -> R.string.ui_depth_met;
+            case NEAR_PARALLEL -> R.string.ui_depth_near;
+            case HIGH -> R.string.ui_depth_high;
+            case UNSTABLE, UNREADABLE -> R.string.ui_depth_unknown;
+        };
+        addMetric(row, R.string.ui_depth, getString(depthLabel), 0);
+        addMetric(row, R.string.ui_descent, getString(R.string.ui_seconds, descent), dp(8));
+        card.addView(row);
+    }
+
+    private void addMetric(LinearLayout row, int heading, String value, int margin) {
+        var tile = new LinearLayout(this);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setPadding(dp(12), dp(8), dp(12), dp(8));
+        tile.setBackground(panelBackground(getColor(R.color.coach_background)));
+        var params = new LinearLayout.LayoutParams(0, -1, 1);
+        params.setMarginStart(margin);
+        row.addView(tile, params);
+        var label = resultText();
+        label.setText(heading);
+        label.setTextSize(12);
+        label.setTextColor(getColor(R.color.coach_muted));
+        label.setPadding(0, 0, 0, 0);
+        tile.addView(label);
+        var metric = resultText();
+        metric.setText(value);
+        metric.setTextSize(18);
+        metric.setTypeface(null, android.graphics.Typeface.BOLD);
+        tile.addView(metric);
     }
 
     private void showHistory() {
@@ -800,6 +869,7 @@ public final class MainActivity extends Activity {
 
     private void resetAnalysis() {
         analysisGeneration++;
+        findViewById(R.id.summary_shortcut).setVisibility(View.GONE);
         savedScenes = java.util.Collections.emptyMap();
         scenePoses = java.util.Collections.emptyMap();
         LinearLayout coaching = findViewById(R.id.coaching);
