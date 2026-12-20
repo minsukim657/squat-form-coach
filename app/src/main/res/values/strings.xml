@@ -155,4 +155,5 @@
     <string name="chat_server_address">Render HTTPS 주소</string>
     <string name="chat_access_code">시연용 접근 코드</string>
     <string name="chat_remote_error">응답을 받지 못했어요. 인터넷 연결과 서버 주소, 접근 코드를 확인해 주세요.</string>
+    <string name="chat_thinking">AI 코치가 답변을 준비하고 있어요…</string>
 </resources>

@@ -71,23 +71,58 @@ final class CoachChat {
         preview.setAdjustViewBounds(true);
         preview.setMaxHeight((int) (180 * activity.getResources().getDisplayMetrics().density));
         content.addView(preview);
-        TextView transcript = new TextView(activity);
-        transcript.setTextSize(15);
-        transcript.setTextColor(activity.getColor(R.color.coach_ink));
-        transcript.setLineSpacing(spacing / 4f, 1);
-        content.addView(transcript);
-        EditText input = new EditText(activity);
-        input.setHint(R.string.chat_hint);
-        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(500)});
-        content.addView(input);
+        LinearLayout dialogContent = new LinearLayout(activity);
+        dialogContent.setOrientation(LinearLayout.VERTICAL);
+        dialogContent.setBackgroundColor(activity.getColor(R.color.coach_background));
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(content);
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(R.string.chat_title)
-                .setView(scroll).setNegativeButton(R.string.chat_close, null)
-                .setNeutralButton(R.string.chat_server_settings, null)
-                .setPositiveButton(R.string.chat_send, null).show();
-        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> settings(activity, preferences));
-        Button send = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
+        dialogContent.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        LinearLayout composer = new LinearLayout(activity);
+        composer.setGravity(android.view.Gravity.BOTTOM);
+        composer.setPadding(spacing, spacing / 2, spacing, spacing);
+        composer.setBackgroundColor(android.graphics.Color.WHITE);
+        EditText input = new EditText(activity);
+        input.setHint(R.string.chat_hint);
+        input.setTextSize(15);
+        input.setMaxLines(3);
+        input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(500)});
+        composer.addView(input, new LinearLayout.LayoutParams(0, -2, 1));
+        Button send = new Button(new android.view.ContextThemeWrapper(activity, R.style.CoachAction));
+        send.setText(R.string.chat_send);
+        var sendLayout = new LinearLayout.LayoutParams(-2, -2);
+        sendLayout.setMarginStart(spacing / 2);
+        composer.addView(send, sendLayout);
+        dialogContent.addView(composer);
+
+        var dialog = new android.app.Dialog(activity, android.R.style.Theme_Material_Light_NoActionBar);
+        LinearLayout header = new LinearLayout(activity);
+        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        header.setPadding(spacing, spacing / 2, spacing, spacing / 2);
+        TextView title = new TextView(activity);
+        title.setText(R.string.chat_title);
+        title.setTextSize(19);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        Button configure = new Button(activity);
+        configure.setText(R.string.chat_server_settings);
+        configure.setOnClickListener(view -> settings(activity, preferences));
+        header.addView(configure);
+        Button close = new Button(activity);
+        close.setText(R.string.chat_close);
+        close.setOnClickListener(view -> dialog.dismiss());
+        header.addView(close);
+        dialogContent.addView(header, 0);
+        dialog.setContentView(dialogContent);
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setLayout(-1, -1);
+            dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                    | android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN);
+        }
+        StringBuilder history = new StringBuilder();
         send.setEnabled(false);
         executor.execute(() -> {
             try {
@@ -105,11 +140,17 @@ final class CoachChat {
                         String question = input.getText().toString().trim();
                         if (question.isEmpty()) return;
                         send.setEnabled(false);
-                        String previous = transcript.getText().toString();
+                        String previous = history.toString();
                         String recent = previous.substring(Math.max(0, previous.length() - 1400));
                         String configured = preferences.getString("url", "");
                         String url = configured.isEmpty() ? LOCAL_URL : configured;
                         String code = configured.isEmpty() ? "" : preferences.getString("code", "");
+                        input.setText("");
+                        input.setEnabled(false);
+                        TextView outgoing = addMessage(activity, content, question, true, spacing);
+                        TextView incoming = addMessage(activity, content,
+                                activity.getString(R.string.chat_thinking), false, spacing);
+                        scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
                         executor.execute(() -> {
                             String answer = null;
                             try {
@@ -121,13 +162,19 @@ final class CoachChat {
                             activity.runOnUiThread(() -> {
                                 if (!dialog.isShowing() || activity.isDestroyed()) return;
                                 send.setEnabled(true);
+                                input.setEnabled(true);
                                 if (reply == null) {
+                                    content.removeView(outgoing);
+                                    content.removeView(incoming);
+                                    input.setText(question);
                                     input.setError(activity.getString(configured.isEmpty()
                                             ? R.string.chat_error : R.string.chat_remote_error));
                                     return;
                                 }
                                 input.setText("");
-                                transcript.setText(activity.getString(R.string.chat_turn, recent, question, reply));
+                                incoming.setText(reply);
+                                history.setLength(0);
+                                history.append(activity.getString(R.string.chat_turn, recent, question, reply));
                                 scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
                             });
                         });
@@ -135,10 +182,32 @@ final class CoachChat {
                 });
             } catch (IOException | RuntimeException e) {
                 activity.runOnUiThread(() -> {
-                    if (dialog.isShowing()) transcript.setText(R.string.chat_frame_error);
+                    if (dialog.isShowing()) addMessage(activity, content,
+                            activity.getString(R.string.chat_frame_error), false, spacing);
                 });
             }
         });
+    }
+
+    private static TextView addMessage(Activity activity, LinearLayout thread, String message,
+            boolean outgoing, int spacing) {
+        TextView bubble = new TextView(activity);
+        bubble.setText(message);
+        bubble.setTextSize(16);
+        bubble.setTextColor(activity.getColor(outgoing ? android.R.color.white : R.color.coach_ink));
+        bubble.setLineSpacing(spacing / 4f, 1);
+        bubble.setPadding(spacing, spacing * 3 / 4, spacing, spacing * 3 / 4);
+        var background = new android.graphics.drawable.GradientDrawable();
+        background.setColor(activity.getColor(outgoing ? R.color.coach_green : android.R.color.white));
+        background.setCornerRadius(spacing);
+        bubble.setBackground(background);
+        var layout = new LinearLayout.LayoutParams(-2, -2);
+        layout.gravity = outgoing ? android.view.Gravity.END : android.view.Gravity.START;
+        layout.topMargin = spacing / 2;
+        if (outgoing) layout.setMarginStart(spacing * 2);
+        else layout.setMarginEnd(spacing / 2);
+        thread.addView(bubble, layout);
+        return bubble;
     }
 
     static Bitmap readFrame(Activity activity, Uri source, long timeMs) throws IOException {
