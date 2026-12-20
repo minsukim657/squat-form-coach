@@ -166,4 +166,6 @@
     <string name="ui_evidence_open">측정 근거와 장면 보기</string>
     <string name="ui_evidence_close">측정 근거 접기</string>
     <string name="ui_summary_shortcut">세트 총평 바로 보기</string>
+    <string name="rep_measurement_limit">영상에서 확인하기 어려운 점</string>
+    <string name="rep_reference_tempo">다음 세트에서는 %1$d회차처럼 약 %2$.1f초에 걸쳐 내려가 보세요. 최저점에서 골반과 무릎 높이가 비슷해지는지 확인해요.</string>
 </resources>

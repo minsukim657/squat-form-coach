@@ -372,24 +372,40 @@ public final class MainActivity extends Activity {
         int shallowestRep = 0;
         int deepestRep = 0;
         var motionSamples = new java.util.ArrayList<SquatMotion.Sample>();
+        var depths = new java.util.ArrayList<SquatDepth.Result>();
+        int depthTarget = 0;
+        double highestAngle = Double.NEGATIVE_INFINITY;
+        for (int index = 0; index < repetitions.size(); index++) {
+            var rep = repetitions.get(index);
+            var depth = SquatDepth.assess(result.frames(), rep);
+            depths.add(depth);
+            motionSamples.add(new SquatMotion.Sample(index + 1, depth.status(),
+                    SquatMotion.descentSeconds(rep), SquatMotion.ascent(result.frames(), rep)));
+            if (depth.status() == SquatDepth.Status.HIGH && depth.angle() > highestAngle) {
+                depthTarget = index + 1;
+                highestAngle = depth.angle();
+            }
+        }
+        var guidance = SquatMotion.guidance(motionSamples, typicalDescent, depthTarget);
         double lastDepth = Double.NaN;
         for (int index = 0; index < repetitions.size(); index++) {
             var repetition = repetitions.get(index);
             LinearLayout card = repetitionCard(index + 1);
-            var depth = SquatDepth.assess(result.frames(), repetition);
+            var depth = depths.get(index);
+            var sample = motionSamples.get(index);
             if (index == repetitions.size() - 1 && depth.status() != SquatDepth.Status.UNSTABLE
                     && depth.status() != SquatDepth.Status.UNREADABLE) lastDepth = depth.angle();
-            double descent = SquatMotion.descentSeconds(repetition);
+            double descent = sample.descent();
             double tolerance = Math.max(SquatMotion.MIN_TEMPO_DIFFERENCE, typicalDescent * 0.25);
             int tempoTip = repetitions.size() < 3 ? R.string.motion_tempo_short_set
                     : descent < typicalDescent - tolerance ? R.string.motion_tempo_fast
                     : descent > typicalDescent + tolerance ? R.string.motion_tempo_slow
                     : R.string.motion_tempo_steady;
-            var ascent = SquatMotion.ascent(result.frames(), repetition);
+            var ascent = sample.ascent();
             addRepMetrics(card, depth.status(), descent);
-            motionSamples.add(new SquatMotion.Sample(index + 1, depth.status(), descent, ascent));
             String review = addRepetitionFeedback(card, depth.status(), descent, tempoTip,
-                    typicalDescent, ascent);
+                    typicalDescent, ascent, guidance != null && guidance.target().number() == index + 1
+                            ? guidance : null);
             if (ascent != null && ascent.change() >= SquatMotion.LEAN_THRESHOLD) {
                 addEvidenceButton(card, getString(R.string.motion_ascent_scene,
                         ascent.timeMs() / 1000.0), ascent.timeMs());
@@ -458,7 +474,7 @@ public final class MainActivity extends Activity {
         }
         if (!repetitions.isEmpty()) {
             showCoaching(depthScored - depthMet, depthMet, nearParallel,
-                    shallowest - deepest, shallowestRep, deepestRep, motionSamples, typicalDescent,
+                    shallowest - deepest, shallowestRep, deepestRep, guidance,
                     source, repetitions);
             var descentStats = motionSamples.stream().mapToDouble(SquatMotion.Sample::descent)
                     .summaryStatistics();
@@ -487,18 +503,21 @@ public final class MainActivity extends Activity {
     }
 
     private String addRepetitionFeedback(LinearLayout card, SquatDepth.Status depth,
-            double descent, int tempoTip, double typicalDescent, SquatMotion.Ascent ascent) {
+            double descent, int tempoTip, double typicalDescent, SquatMotion.Ascent ascent,
+            SquatMotion.Guidance guidance) {
         boolean leans = ascent != null && ascent.change() >= SquatMotion.LEAN_THRESHOLD;
         var strengths = new java.util.ArrayList<String>();
         var limitations = new java.util.ArrayList<String>();
+        var uncertainties = new java.util.ArrayList<String>();
         if (depth == SquatDepth.Status.MEETS || depth == SquatDepth.Status.NEAR_PARALLEL) {
             strengths.add(getString(depth == SquatDepth.Status.MEETS
                     ? R.string.rep_depth_met : R.string.rep_depth_near));
+        } else if (depth == SquatDepth.Status.HIGH) {
+            limitations.add(getString(R.string.rep_depth_high));
         } else {
-            limitations.add(getString(depth == SquatDepth.Status.HIGH
-                    ? R.string.rep_depth_high : R.string.rep_depth_unclear));
+            uncertainties.add(getString(R.string.rep_depth_unclear));
         }
-        if (ascent == null) limitations.add(getString(R.string.motion_ascent_unreadable));
+        if (ascent == null) uncertainties.add(getString(R.string.motion_ascent_unreadable));
         else if (leans) limitations.add(getString(R.string.rep_lean, ascent.change()));
         else strengths.add(getString(R.string.rep_ascent_steady));
         String timing = getString(R.string.motion_descent, descent);
@@ -514,7 +533,13 @@ public final class MainActivity extends Activity {
         String good = strengths.isEmpty() ? getString(R.string.rep_no_strength) : String.join("\n", strengths);
         String concern = limitations.isEmpty() ? getString(R.string.rep_no_concern) : String.join("\n", limitations);
         String next;
-        if (leans) next = getString(R.string.rep_try_lean);
+        if (guidance != null) {
+            var reference = guidance.reference();
+            next = guidance.lean()
+                    ? getString(R.string.coaching_change_lean, guidance.target().number(),
+                            reference.number())
+                    : getString(R.string.rep_reference_tempo, reference.number(), reference.descent());
+        } else if (leans) next = getString(R.string.rep_try_lean);
         else if (depth == SquatDepth.Status.HIGH) next = getString(R.string.rep_try_depth);
         else if (tempoTip == R.string.motion_tempo_fast || tempoTip == R.string.motion_tempo_slow) {
             next = getString(R.string.rep_try_tempo, typicalDescent);
@@ -524,12 +549,14 @@ public final class MainActivity extends Activity {
         addCoachingStep(card, R.string.rep_good, good);
         addCoachingStep(card, R.string.rep_concern, concern);
         addCoachingStep(card, R.string.rep_next, next);
-        return String.join("\n", timing, good, concern, next);
+        String uncertain = String.join("\n", uncertainties);
+        if (!uncertain.isEmpty()) addCoachingStep(card, R.string.rep_measurement_limit, uncertain);
+        return String.join("\n", timing, good, concern, next, uncertain);
     }
 
     private void showCoaching(int shallow, int meets, int nearParallel,
             double depthSpread, int shallowestRep, int deepestRep,
-            java.util.List<SquatMotion.Sample> samples, double typicalDescent,
+            SquatMotion.Guidance guidance,
             Uri source, java.util.List<SquatRepetitions.Repetition> repetitions) {
         LinearLayout coaching = findViewById(R.id.coaching);
         TextView title = resultText();
@@ -539,7 +566,6 @@ public final class MainActivity extends Activity {
         coaching.addView(title);
         TextView observation = resultText();
         TextView next = resultText();
-        var guidance = SquatMotion.guidance(samples, typicalDescent, shallowestRep);
         if (guidance != null) {
             var target = guidance.target();
             var reference = guidance.reference();
