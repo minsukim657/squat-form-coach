@@ -149,7 +149,7 @@
     <string name="rep_try_review">최저점 장면을 먼저 살펴보세요. 동작을 바꿀지는 측정값이 충분한 반복을 기준으로 정해요.</string>
     <string name="rep_keep">다음 반복에서도 이 정도 깊이와 박자를 유지해 보세요.</string>
     <string name="recent_analysis">분석 기록</string>
-    <string name="library_entry">스쿼트 %1$d회\n%2$s</string>
+    <string name="library_entry">스쿼트 %1$d회</string>
     <string name="recent_error">저장된 분석을 열지 못했어요. 영상을 다시 분석해 주세요.</string>
     <string name="chat_server_settings">서버 설정</string>
     <string name="chat_server_address">Render HTTPS 주소</string>

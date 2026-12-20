@@ -27,6 +27,10 @@
         <item name="android:background">@drawable/coach_secondary</item>
         <item name="android:textColor">@color/coach_ink</item>
     </style>
+    <style name="CoachQuiet" parent="CoachAction">
+        <item name="android:background">@drawable/coach_card</item>
+        <item name="android:textColor">@color/coach_green</item>
+    </style>
     <style name="CaptureGuideRow">
         <item name="android:layout_width">match_parent</item>
         <item name="android:layout_height">wrap_content</item>

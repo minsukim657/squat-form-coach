@@ -198,14 +198,26 @@ public final class MainActivity extends Activity {
                         row.setPadding(dp(16), dp(8), dp(16), dp(8));
                         var image = new ImageView(MainActivity.this);
                         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                        image.setBackground(panelBackground(getColor(R.color.coach_mint)));
+                        image.setClipToOutline(true);
                         image.setImageBitmap(thumbnails.get(i));
                         row.addView(image, new LinearLayout.LayoutParams(dp(60), dp(72)));
                         var label = resultText();
-                        label.setPadding(dp(12), 0, 0, 0);
+                        label.setPadding(0, 0, 0, 0);
+                        label.setTextSize(18);
+                        label.setTypeface(null, android.graphics.Typeface.BOLD);
                         label.setText(counts.get(i) < 0 ? getString(R.string.recent_error)
-                                : getString(R.string.library_entry, counts.get(i),
-                                        date.format(new java.util.Date(entries.get(i).savedAt()))));
-                        row.addView(label, new LinearLayout.LayoutParams(0, -2, 1));
+                                : getString(R.string.library_entry, counts.get(i)));
+                        var metadata = new LinearLayout(MainActivity.this);
+                        metadata.setOrientation(LinearLayout.VERTICAL);
+                        metadata.setPadding(dp(14), 0, 0, 0);
+                        metadata.addView(label);
+                        var timestamp = resultText();
+                        timestamp.setTextSize(13);
+                        timestamp.setTextColor(getColor(R.color.coach_muted));
+                        timestamp.setText(date.format(new java.util.Date(entries.get(i).savedAt())));
+                        metadata.addView(timestamp);
+                        row.addView(metadata, new LinearLayout.LayoutParams(0, -2, 1));
                         return row;
                     }
                 });
@@ -411,7 +423,7 @@ public final class MainActivity extends Activity {
                 expand.setText(open ? R.string.ui_evidence_close : R.string.ui_evidence_open);
             });
             card.addView(evidence);
-            Button details = resultButton(evidence, R.style.CoachSecondary);
+            Button details = resultButton(evidence, R.style.CoachQuiet);
             details.setText(R.string.depth_details);
             details.setOnClickListener(view -> new android.app.AlertDialog.Builder(this)
                     .setTitle(R.string.depth_details).setMessage(measurement)
@@ -707,9 +719,9 @@ public final class MainActivity extends Activity {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setBackgroundResource(R.drawable.coach_card);
-        card.setPadding(dp(16), dp(14), dp(16), dp(16));
+        card.setPadding(dp(18), dp(16), dp(18), dp(18));
         LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(-1, -2);
-        layout.topMargin = dp(12);
+        layout.topMargin = dp(16);
         repetitionResults.addView(card, layout);
         TextView title = resultText();
         title.setText(getString(R.string.repetition_heading, number));
