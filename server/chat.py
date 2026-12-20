@@ -1,11 +1,19 @@
 import argparse
+import hmac
 import json
 import os
+import time
+from collections import deque
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.request import Request, urlopen
 
 
 class ChatHandler(BaseHTTPRequestHandler):
+    timeout = 10
+
+    def do_GET(self):
+        self.reply(200 if self.path == "/health" else 404, {})
+
     def reply(self, status, body):
         payload = json.dumps(body, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
@@ -17,6 +25,11 @@ class ChatHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path != "/chat":
             return self.reply(404, {})
+        code = self.server.access_code
+        if code and not hmac.compare_digest(
+            self.headers.get("Authorization", "").strip().encode(), ("Bearer " + code).encode()
+        ):
+            return self.reply(401, {})
         try:
             size = int(self.headers.get("Content-Length", "0"))
             if not 0 < size <= 1_000_000:
@@ -32,6 +45,14 @@ class ChatHandler(BaseHTTPRequestHandler):
 
         if self.server.mock:
             return self.reply(200, {"answer": "[연결 테스트] 질문, 분석 요약, 선택 장면을 받았어요."})
+
+        if code:
+            now = time.monotonic()
+            while self.server.calls and now - self.server.calls[0] >= 3600:
+                self.server.calls.popleft()
+            if len(self.server.calls) >= 12:
+                return self.reply(429, {})
+            self.server.calls.append(now)
 
         payload = {
             "model": self.server.model,
@@ -73,7 +94,13 @@ if __name__ == "__main__":
     key = os.environ.get("OPENAI_API_KEY")
     if not args.mock and not key:
         parser.error("Set OPENAI_API_KEY in the server environment.")
-    with HTTPServer(("127.0.0.1", 8765), ChatHandler) as server:
+    port = os.environ.get("PORT")
+    access_code = os.environ.get("CHAT_ACCESS_CODE", "").strip()
+    if port and (len(access_code) < 16 or not access_code.isascii()):
+        parser.error("Set CHAT_ACCESS_CODE to at least 16 ASCII characters.")
+    with HTTPServer(("0.0.0.0" if port else "127.0.0.1", int(port or 8765)), ChatHandler) as server:
+        server.access_code = access_code
+        server.calls = deque()
         server.mock = args.mock
         server.key = key
         server.model = os.environ.get("OPENAI_MODEL", "gpt-4.1-mini")

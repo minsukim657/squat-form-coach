@@ -22,9 +22,42 @@ import java.util.concurrent.Executor;
 import org.json.JSONObject;
 
 final class CoachChat {
+    private static final String LOCAL_URL = "http://127.0.0.1:8765";
+
+    private static void settings(Activity activity, android.content.SharedPreferences preferences) {
+        var fields = new LinearLayout(activity);
+        fields.setOrientation(LinearLayout.VERTICAL);
+        var address = new EditText(activity);
+        address.setHint(R.string.chat_server_address);
+        address.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        address.setText(preferences.getString("url", ""));
+        fields.addView(address);
+        var code = new EditText(activity);
+        code.setHint(R.string.chat_access_code);
+        code.setInputType(android.text.InputType.TYPE_CLASS_TEXT
+                | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        code.setText(preferences.getString("code", ""));
+        fields.addView(code);
+        var dialog = new AlertDialog.Builder(activity).setTitle(R.string.chat_server_settings)
+                .setView(fields).setNegativeButton(R.string.chat_close, null)
+                .setPositiveButton(android.R.string.ok, null).show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+            String value = address.getText().toString().trim();
+            if (!value.isEmpty() && !value.matches("https://[a-zA-Z0-9-]+\\.onrender\\.com/?")) {
+                address.setError(activity.getString(R.string.chat_server_address));
+                return;
+            }
+            preferences.edit().putString("url", value.replaceFirst("/$", ""))
+                    .putString("code", code.getText().toString().trim()).apply();
+            dialog.dismiss();
+        });
+    }
+
     static void show(Activity activity, Executor executor, Uri source, long timeMs,
             byte[] savedImage, String context) {
         LinearLayout content = new LinearLayout(activity);
+        var preferences = activity.getSharedPreferences("chat_server", Activity.MODE_PRIVATE);
         content.setOrientation(LinearLayout.VERTICAL);
         float density = activity.getResources().getDisplayMetrics().density;
         int spacing = Math.round(16 * density);
@@ -51,7 +84,9 @@ final class CoachChat {
         scroll.addView(content);
         AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(R.string.chat_title)
                 .setView(scroll).setNegativeButton(R.string.chat_close, null)
+                .setNeutralButton(R.string.chat_server_settings, null)
                 .setPositiveButton(R.string.chat_send, null).show();
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(view -> settings(activity, preferences));
         Button send = dialog.getButton(AlertDialog.BUTTON_POSITIVE);
         send.setEnabled(false);
         executor.execute(() -> {
@@ -72,10 +107,13 @@ final class CoachChat {
                         send.setEnabled(false);
                         String previous = transcript.getText().toString();
                         String recent = previous.substring(Math.max(0, previous.length() - 1400));
+                        String configured = preferences.getString("url", "");
+                        String url = configured.isEmpty() ? LOCAL_URL : configured;
+                        String code = configured.isEmpty() ? "" : preferences.getString("code", "");
                         executor.execute(() -> {
                             String answer = null;
                             try {
-                                answer = request(question, context + "\n" + recent, image);
+                                answer = request(url, code, question, context + "\n" + recent, image);
                             } catch (IOException | org.json.JSONException ignored) {
                                 // Leave the question in the field so it can be retried.
                             }
@@ -84,7 +122,8 @@ final class CoachChat {
                                 if (!dialog.isShowing() || activity.isDestroyed()) return;
                                 send.setEnabled(true);
                                 if (reply == null) {
-                                    input.setError(activity.getString(R.string.chat_error));
+                                    input.setError(activity.getString(configured.isEmpty()
+                                            ? R.string.chat_error : R.string.chat_remote_error));
                                     return;
                                 }
                                 input.setText("");
@@ -116,15 +155,17 @@ final class CoachChat {
         }
     }
 
-    private static String request(String question, String context, String image)
+    private static String request(String url, String code, String question, String context, String image)
             throws IOException, org.json.JSONException {
         byte[] payload = new JSONObject().put("question", question).put("context", context)
                 .put("image", image).toString().getBytes(StandardCharsets.UTF_8);
-        HttpURLConnection connection = (HttpURLConnection) new URL("http://127.0.0.1:8765/chat").openConnection();
+        HttpURLConnection connection = (HttpURLConnection) new URL(url + "/chat").openConnection();
         try {
             connection.setRequestMethod("POST");
             connection.setConnectTimeout(5000);
-            connection.setReadTimeout(45000);
+            connection.setReadTimeout(105000);
+            connection.setInstanceFollowRedirects(false);
+            if (!code.isEmpty()) connection.setRequestProperty("Authorization", "Bearer " + code);
             connection.setDoOutput(true);
             connection.setFixedLengthStreamingMode(payload.length);
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");

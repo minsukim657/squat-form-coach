@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: squat-form-coach-api
+    runtime: python
+    plan: free
+    buildCommand: python -m py_compile server/chat.py
+    startCommand: python server/chat.py
+    healthCheckPath: /health
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: CHAT_ACCESS_CODE
+        sync: false
