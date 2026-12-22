@@ -577,7 +577,9 @@ public final class MainActivity extends Activity {
         else if (tempoTip == R.string.motion_tempo_fast || tempoTip == R.string.motion_tempo_slow) {
             recheck = R.string.chat_recheck_tempo;
         } else if (!uncertain.isEmpty()) recheck = R.string.chat_recheck_measurement;
-        review += "\n\n" + getString(R.string.coaching_recheck_label) + "\n" + getString(recheck);
+        String recheckText = getString(recheck);
+        addCoachingStep(card, R.string.coaching_recheck_label, recheckText);
+        review += "\n\n" + getString(R.string.coaching_recheck_label) + "\n" + recheckText;
         return uncertain.isEmpty() ? review
                 : review + "\n\n" + getString(R.string.rep_measurement_limit) + "\n" + uncertain;
     }

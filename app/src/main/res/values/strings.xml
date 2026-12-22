@@ -141,7 +141,7 @@
     <string name="rep_no_strength">잘한 점을 짚을 만큼 뚜렷하게 잡힌 동작이 없었어요.</string>
     <string name="rep_no_concern">측정한 항목에서 뚜렷하게 바꿀 점이 감지되지 않았어요.</string>
     <string name="rep_try_lean">다음에는 일어서기 시작할 때 가슴과 골반을 함께 올려 보세요.</string>
-    <string name="rep_try_depth">다음에는 편하게 내려갈 수 있는 범위에서 천천히 내려가며, 최저점의 골반과 무릎 높이를 비교해 보세요.</string>
+    <string name="rep_try_depth">다음에는 편하게 내려갈 수 있는 깊이까지 서두르지 않고 내려가 보세요.</string>
     <string name="rep_try_tempo">다음 세트는 첫 반복에서 편하게 내려가고, 마지막 반복까지 그 느낌을 유지해 보세요.</string>
     <string name="rep_try_review">최저점 장면을 먼저 살펴보세요. 동작을 바꿀지는 측정값이 충분한 반복을 기준으로 정해요.</string>
     <string name="rep_keep">다음 반복에서도 이 정도 깊이와 박자를 유지해 보세요.</string>
@@ -163,7 +163,7 @@
     <string name="ui_evidence_close">측정 근거 접기</string>
     <string name="ui_summary_shortcut">세트 총평 바로 보기</string>
     <string name="rep_measurement_limit">영상에서 확인하기 어려운 점</string>
-    <string name="rep_reference_tempo">%1$d회차처럼 서두르지 않고 편하게 내려가 보세요. 다시 찍으면 최저점에서 골반과 무릎 높이가 비슷해졌는지 확인해요.</string>
+    <string name="rep_reference_tempo">%1$d회차 영상을 참고해서 서두르지 않고 편하게 내려가 보세요.</string>
     <string name="chat_tempo_faster">이번 세트의 대표 박자보다 빠르게 내려갔어요.</string>
     <string name="chat_tempo_slower">이번 세트의 대표 박자보다 느리게 내려갔어요.</string>
     <string name="chat_tempo_similar">이번 세트의 대표 박자와 비슷했어요.</string>
