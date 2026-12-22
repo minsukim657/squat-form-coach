@@ -6,6 +6,7 @@ import java.util.List;
 final class SquatRepetitions {
     // Motion segmentation thresholds, independent of the depth feedback criterion.
     private static final double STANDING_ANGLE = 155;
+    private static final double BENT_ANGLE = 125;
     private static final double MIN_BEND_FROM_STANDING = 12;
     private static final double STANDING_RETURN_MARGIN = 5;
     private static final float MIN_VISIBILITY = 0.5f;
@@ -14,9 +15,22 @@ final class SquatRepetitions {
     record Repetition(long startMs, long bottomMs, long endMs, int side) {}
 
     static List<Repetition> find(List<PoseVideoAnalyzer.Frame> frames) {
+        List<Repetition> repetitions = findCandidates(frames, false);
+        for (Repetition shallow : findCandidates(frames, true)) {
+            boolean overlaps = repetitions.stream().anyMatch(rep ->
+                    shallow.bottomMs() >= rep.startMs() && shallow.bottomMs() <= rep.endMs()
+                    || rep.bottomMs() >= shallow.startMs() && rep.bottomMs() <= shallow.endMs());
+            if (!overlaps) repetitions.add(shallow);
+        }
+        repetitions.sort(java.util.Comparator.comparingLong(Repetition::bottomMs));
+        return repetitions;
+    }
+
+    private static List<Repetition> findCandidates(List<PoseVideoAnalyzer.Frame> frames,
+            boolean includeShallow) {
         List<Repetition> candidates = new ArrayList<>();
-        collect(frames, 0, candidates);
-        collect(frames, 1, candidates);
+        collect(frames, 0, candidates, includeShallow);
+        collect(frames, 1, candidates, includeShallow);
         candidates.sort(java.util.Comparator.comparingLong(Repetition::bottomMs));
         List<Repetition> repetitions = new ArrayList<>();
         for (Repetition candidate : candidates) {
@@ -34,7 +48,7 @@ final class SquatRepetitions {
     }
 
     private static void collect(List<PoseVideoAnalyzer.Frame> frames, int side,
-            List<Repetition> repetitions) {
+            List<Repetition> repetitions, boolean includeShallow) {
         long standingMs = -1;
         long bottomMs = -1;
         long lastVisibleMs = -1;
@@ -50,8 +64,9 @@ final class SquatRepetitions {
                 minimumAngle = 180;
             }
             lastVisibleMs = frame.timeMs();
-            if (standingMs < 0 || angle >= Math.max(STANDING_ANGLE,
-                    standingAngle - STANDING_RETURN_MARGIN)) {
+            double returnAngle = includeShallow && standingMs >= 0
+                    ? Math.max(STANDING_ANGLE, standingAngle - STANDING_RETURN_MARGIN) : STANDING_ANGLE;
+            if (angle >= returnAngle) {
                 if (angle < STANDING_ANGLE) continue;
                 if (bottomMs >= 0) {
                     repetitions.add(new Repetition(standingMs, bottomMs, frame.timeMs(), side));
@@ -62,7 +77,8 @@ final class SquatRepetitions {
                 standingMs = frame.timeMs();
                 bottomMs = -1;
                 minimumAngle = 180;
-            } else if (angle <= standingAngle - MIN_BEND_FROM_STANDING && angle < minimumAngle) {
+            } else if (standingMs >= 0 && angle <= (includeShallow
+                    ? standingAngle - MIN_BEND_FROM_STANDING : BENT_ANGLE) && angle < minimumAngle) {
                 minimumAngle = angle;
                 bottomMs = frame.timeMs();
             }
