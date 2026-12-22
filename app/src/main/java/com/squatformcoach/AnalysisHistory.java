@@ -10,6 +10,7 @@ import org.json.JSONObject;
 final class AnalysisHistory {
     // Change when the depth or heel criteria change.
     private static final int CRITERIA_VERSION = 5;
+    private static final int TEMPO_VERSION = 2;
     private final SharedPreferences preferences;
 
     record Summary(String source, int total, int depthMet, int depthScored,
@@ -18,7 +19,8 @@ final class AnalysisHistory {
         JSONObject encode() throws JSONException {
             JSONObject entry = new JSONObject().put("source", source).put("total", total)
                     .put("depthMet", depthMet).put("depthScored", depthScored)
-                    .put("heelReview", heelReview).put("heelScored", heelScored);
+                    .put("heelReview", heelReview).put("heelScored", heelScored)
+                    .put("tempoVersion", TEMPO_VERSION);
             if (Double.isFinite(tempoSpread)) entry.put("tempoSpread", tempoSpread);
             if (Double.isFinite(lastDepth)) entry.put("lastDepth", lastDepth);
             if (Double.isFinite(lastDescent)) entry.put("lastDescent", lastDescent);
@@ -27,11 +29,14 @@ final class AnalysisHistory {
         }
 
         static Summary decode(JSONObject object) throws JSONException {
+            boolean matchingTempo = object.optInt("tempoVersion") == TEMPO_VERSION;
             return new Summary(object.getString("source"), object.getInt("total"),
                     object.getInt("depthMet"), object.getInt("depthScored"),
                     object.getInt("heelReview"), object.getInt("heelScored"),
-                    object.optDouble("tempoSpread"), object.optDouble("lastDepth"),
-                    object.optDouble("lastDescent"), object.optDouble("targetDescent"));
+                    matchingTempo ? object.optDouble("tempoSpread") : Double.NaN,
+                    object.optDouble("lastDepth"),
+                    matchingTempo ? object.optDouble("lastDescent") : Double.NaN,
+                    matchingTempo ? object.optDouble("targetDescent") : Double.NaN);
         }
     }
 

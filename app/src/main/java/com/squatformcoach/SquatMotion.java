@@ -46,8 +46,28 @@ final class SquatMotion {
     }
     private record Pose(long timeMs, double lean, double hipY, double torsoLength) {}
 
-    static double descentSeconds(SquatRepetitions.Repetition repetition) {
-        return (repetition.bottomMs() - repetition.startMs()) / 1000.0;
+    static double descentSeconds(List<PoseVideoAnalyzer.Frame> frames,
+            SquatRepetitions.Repetition repetition, long previousEndMs) {
+        long start = repetition.startMs();
+        long earliest = Math.max(previousEndMs, start - 800);
+        PoseVideoAnalyzer.Frame previous = null;
+        long onset = start;
+        int consecutive = 0;
+        // Walk backward from the standing threshold through the contiguous descent.
+        for (int i = frames.size() - 1; i >= 0; i--) {
+            var frame = frames.get(i);
+            if (frame.timeMs() > start) continue;
+            if (frame.timeMs() < earliest) break;
+            if (previous != null) {
+                double bend = SquatRepetitions.angle(frame, repetition.side())
+                        - SquatRepetitions.angle(previous, repetition.side());
+                if (previous.timeMs() - frame.timeMs() != 100 || !(bend >= 2)) break;
+                consecutive++;
+                onset = frame.timeMs();
+            }
+            previous = frame;
+        }
+        return (repetition.bottomMs() - (consecutive >= 2 ? onset : start)) / 1000.0;
     }
 
     static Ascent ascent(List<PoseVideoAnalyzer.Frame> frames, SquatRepetitions.Repetition rep) {

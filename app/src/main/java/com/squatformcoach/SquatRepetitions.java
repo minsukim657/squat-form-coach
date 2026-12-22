@@ -65,7 +65,7 @@ final class SquatRepetitions {
         return angle(frame, side) >= STANDING_ANGLE;
     }
 
-    private static double angle(PoseVideoAnalyzer.Frame frame, int side) {
+    static double angle(PoseVideoAnalyzer.Frame frame, int side) {
         var points = frame.landmarks();
         if (points.size() < 29) return Double.NaN;
         var hip = points.get(23 + side);

@@ -357,8 +357,6 @@ public final class MainActivity extends Activity {
             analysisStatus.append("\n" + getString(R.string.pose_decode_partial));
         }
         var repetitions = SquatRepetitions.find(result.frames());
-        double typicalDescent = repetitions.isEmpty() ? 0 : SquatMotion.median(repetitions.stream()
-                .mapToDouble(SquatMotion::descentSeconds).sorted().toArray());
         analysisStatus.append("\n" + getString(R.string.repetition_count, repetitions.size()));
         Button summaryShortcut = findViewById(R.id.summary_shortcut);
         summaryShortcut.setVisibility(repetitions.isEmpty() ? View.GONE : View.VISIBLE);
@@ -379,13 +377,17 @@ public final class MainActivity extends Activity {
             var rep = repetitions.get(index);
             var depth = SquatDepth.assess(result.frames(), rep);
             depths.add(depth);
+            long previousEnd = index == 0 ? 0 : repetitions.get(index - 1).endMs();
             motionSamples.add(new SquatMotion.Sample(index + 1, depth.status(),
-                    SquatMotion.descentSeconds(rep), SquatMotion.ascent(result.frames(), rep)));
+                    SquatMotion.descentSeconds(result.frames(), rep, previousEnd),
+                    SquatMotion.ascent(result.frames(), rep)));
             if (depth.status() == SquatDepth.Status.HIGH && depth.angle() > highestAngle) {
                 depthTarget = index + 1;
                 highestAngle = depth.angle();
             }
         }
+        double typicalDescent = motionSamples.isEmpty() ? 0 : SquatMotion.median(motionSamples.stream()
+                .mapToDouble(SquatMotion.Sample::descent).sorted().toArray());
         var guidance = SquatMotion.guidance(motionSamples, typicalDescent, depthTarget);
         double lastDepth = Double.NaN;
         for (int index = 0; index < repetitions.size(); index++) {
