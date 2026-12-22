@@ -173,4 +173,9 @@
     <string name="history_goal_farther">목표에서 멀어졌어요</string>
     <string name="history_goal_same">목표와의 차이가 같아요</string>
     <string name="history_goal_different_counts">두 세트의 반복 횟수가 달라 마지막 반복까지 수행한 횟수도 달라요.</string>
+    <string name="chat_tempo_faster">이번 세트의 대표 박자보다 빠르게 내려갔어요.</string>
+    <string name="chat_tempo_slower">이번 세트의 대표 박자보다 느리게 내려갔어요.</string>
+    <string name="chat_tempo_similar">이번 세트의 대표 박자와 비슷했어요.</string>
+    <string name="chat_tempo_uncompared">세트의 박자를 비교하려면 감지된 반복이 3회 이상 필요해요.</string>
+    <string name="chat_tempo_answer">관찰한 점\n이 반복의 하강 시간은 %1$.1f초였어요. %2$s 이 값은 세트 안에서 속도를 비교하는 데 쓰여요.\n\n다음 세트에서 해볼 한 가지\n내려가는 동안 편한 박자를 정하고 매 반복에서 같은 박자로 세어 보세요.\n\n다시 찍으면 볼 점\n가장 빠른 하강과 가장 느린 하강의 시간 차이가 줄었는지 확인해요.</string>
 </resources>

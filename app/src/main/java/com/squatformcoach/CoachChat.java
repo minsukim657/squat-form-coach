@@ -55,7 +55,7 @@ final class CoachChat {
     }
 
     static void show(Activity activity, Executor executor, Uri source, long timeMs,
-            byte[] savedImage, String context) {
+            byte[] savedImage, String context, String tempoAnswer) {
         LinearLayout content = new LinearLayout(activity);
         var preferences = activity.getSharedPreferences("chat_server", Activity.MODE_PRIVATE);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -139,6 +139,16 @@ final class CoachChat {
                     send.setOnClickListener(view -> {
                         String question = input.getText().toString().trim();
                         if (question.isEmpty()) return;
+                        if (isTempoCheck(question)) {
+                            input.setText("");
+                            addMessage(activity, content, question, true, spacing);
+                            addMessage(activity, content, tempoAnswer, false, spacing);
+                            String recent = history.substring(Math.max(0, history.length() - 1400));
+                            history.setLength(0);
+                            history.append(activity.getString(R.string.chat_turn, recent, question, tempoAnswer));
+                            scroll.post(() -> scroll.fullScroll(ScrollView.FOCUS_DOWN));
+                            return;
+                        }
                         send.setEnabled(false);
                         String previous = history.toString();
                         String recent = previous.substring(Math.max(0, previous.length() - 1400));
@@ -187,6 +197,14 @@ final class CoachChat {
                 });
             }
         });
+    }
+
+    static boolean isTempoCheck(String question) {
+        String normalized = question.toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("[?!.,]", "").trim();
+        return normalized.matches("(is|was) (my |the )?descent (tempo|speed) (correct|okay|ok|appropriate)")
+                || normalized.replaceAll("\\s+", "").matches(
+                        "(내)?(하강|내려가는)(박자|속도|템포)(가|는)?(맞아(요)?|맞았나요|맞나요|괜찮아(요)?|괜찮았나요|적절한가요|어땠어(요)?|어때(요)?)");
     }
 
     private static TextView addMessage(Activity activity, LinearLayout thread, String message,

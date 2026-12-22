@@ -478,7 +478,13 @@ public final class MainActivity extends Activity {
                 addEvidenceButton(evidence, getString(R.string.heel_evidence, heel.evidenceMs() / 1000.0),
                         heel.evidenceMs());
             }
-            addChatButton(card, source, repetition.bottomMs(), chatContext);
+            int tempoObservation = R.string.chat_tempo_uncompared;
+            if (tempoTip == R.string.motion_tempo_fast) tempoObservation = R.string.chat_tempo_faster;
+            else if (tempoTip == R.string.motion_tempo_slow) tempoObservation = R.string.chat_tempo_slower;
+            else if (tempoTip == R.string.motion_tempo_steady) tempoObservation = R.string.chat_tempo_similar;
+            String tempoAnswer = getString(R.string.chat_tempo_answer, descent,
+                    getString(tempoObservation));
+            addChatButton(card, source, repetition.bottomMs(), chatContext, tempoAnswer);
         }
         if (!repetitions.isEmpty()) {
             showCoaching(depthScored - depthMet, depthMet, nearParallel,
@@ -894,13 +900,15 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void addChatButton(LinearLayout card, Uri source, long timeMs, String context) {
+    private void addChatButton(LinearLayout card, Uri source, long timeMs, String context,
+            String tempoAnswer) {
         Button button = resultButton(card, R.style.CoachAction);
         button.setText(R.string.chat_open);
         button.setOnClickListener(view -> {
             video.pause();
             CoachChat.show(this, analysisExecutor, source, timeMs, savedScenes.get(timeMs),
-                    getString(R.string.chat_frame_context, timeMs / 1000.0) + "\n" + context);
+                    getString(R.string.chat_frame_context, timeMs / 1000.0) + "\n" + context,
+                    tempoAnswer);
         });
     }
 
