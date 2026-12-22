@@ -142,6 +142,15 @@
     <string name="rep_depth_near">최저점에서 골반과 무릎 높이가 비슷했어요.</string>
     <string name="rep_depth_high">최저점에서도 골반이 무릎보다 높았어요.</string>
     <string name="rep_depth_unclear">이 반복의 최저점 깊이는 영상에서 안정적으로 측정하기 어려웠어요.</string>
+    <string name="depth_near_boundary">깊이 · 최저점 앞뒤 장면이 서로 다른 깊이 범위에 걸쳐 판정을 보류했어요.</string>
+    <string name="joint_hip">골반</string>
+    <string name="joint_knee">무릎</string>
+    <string name="joint_shoulder">어깨</string>
+    <string name="joint_pair">%1$s·%2$s</string>
+    <string name="depth_joint_unclear">깊이 · 최저점 부근에서 %1$s 위치를 안정적으로 읽기 어려웠어요.</string>
+    <string name="ascent_joint_unclear">상승 초반 · 최저점에서 일어나는 구간에서 %1$s 위치를 안정적으로 읽기 어려웠어요.</string>
+    <string name="retake_depth">휴대폰을 몸 옆 골반 높이에 수평으로 고정해 주세요. 가장 낮게 내려갔을 때도 가까운 쪽 골반과 무릎이 둘 다 보이게 찍어 주세요.</string>
+    <string name="retake_ascent">옆에서 카메라를 고정하고, 최저점부터 다시 설 때까지 가까운 쪽 어깨와 골반이 팔이나 물건에 가려지지 않게 찍어 주세요.</string>
     <string name="rep_lean">올라오기 시작할 때 상체가 약 %1$.0f° 더 숙여졌어요.</string>
     <string name="rep_ascent_steady">올라오기 시작할 때 상체가 눈에 띄게 더 숙여지지 않았어요.</string>
     <string name="rep_no_strength">잘한 점을 짚을 만큼 뚜렷하게 잡힌 동작이 없었어요.</string>

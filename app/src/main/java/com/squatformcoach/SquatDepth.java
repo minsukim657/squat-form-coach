@@ -47,7 +47,7 @@ final class SquatDepth {
         return Math.toDegrees(Math.atan2(vertical, horizontal));
     }
 
-    private static boolean visible(NormalizedLandmark point) {
+    static boolean visible(NormalizedLandmark point) {
         return point.visibility().orElse(0f) >= 0.7f
                 && point.x() > 0 && point.x() < 1 && point.y() > 0 && point.y() < 1;
     }

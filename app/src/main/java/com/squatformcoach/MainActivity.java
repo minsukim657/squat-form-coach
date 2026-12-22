@@ -405,7 +405,8 @@ public final class MainActivity extends Activity {
                     : R.string.motion_tempo_steady;
             var ascent = sample.ascent();
             addRepMetrics(card, depth.status(), tempoTip);
-            String review = addRepetitionFeedback(card, depth.status(), tempoTip, ascent, guidance != null && guidance.target().number() == index + 1
+            String review = addRepetitionFeedback(card, depth.status(), tempoTip, ascent,
+                    result.frames(), repetition, guidance != null && guidance.target().number() == index + 1
                             ? guidance : null);
             if (ascent != null && ascent.change() >= SquatMotion.LEAN_THRESHOLD) {
                 addEvidenceButton(card, getString(R.string.motion_ascent_scene,
@@ -521,7 +522,8 @@ public final class MainActivity extends Activity {
     }
 
     private String addRepetitionFeedback(LinearLayout card, SquatDepth.Status depth,
-            int tempoTip, SquatMotion.Ascent ascent,
+            int tempoTip, SquatMotion.Ascent ascent, java.util.List<PoseVideoAnalyzer.Frame> frames,
+            SquatRepetitions.Repetition repetition,
             SquatMotion.Guidance guidance) {
         boolean leans = ascent != null && ascent.change() >= SquatMotion.LEAN_THRESHOLD;
         var strengths = new java.util.ArrayList<String>();
@@ -533,9 +535,11 @@ public final class MainActivity extends Activity {
         } else if (depth == SquatDepth.Status.HIGH) {
             limitations.add(getString(R.string.rep_depth_high));
         } else {
-            uncertainties.add(getString(R.string.rep_depth_unclear));
+            uncertainties.add(depth == SquatDepth.Status.UNSTABLE
+                    ? getString(R.string.depth_near_boundary)
+                    : measurementLimit(frames, repetition, false));
         }
-        if (ascent == null) uncertainties.add(getString(R.string.motion_ascent_unreadable));
+        if (ascent == null) uncertainties.add(measurementLimit(frames, repetition, true));
         else if (leans) limitations.add(getString(R.string.rep_lean, ascent.change()));
         else strengths.add(getString(R.string.rep_ascent_steady));
         if (tempoTip == R.string.motion_tempo_steady) {
@@ -577,12 +581,41 @@ public final class MainActivity extends Activity {
         else if (depth == SquatDepth.Status.HIGH) recheck = R.string.chat_recheck_depth;
         else if (tempoTip == R.string.motion_tempo_fast || tempoTip == R.string.motion_tempo_slow) {
             recheck = R.string.chat_recheck_tempo;
-        } else if (!uncertain.isEmpty()) recheck = R.string.chat_recheck_measurement;
+        } else if (depth == SquatDepth.Status.UNREADABLE || depth == SquatDepth.Status.UNSTABLE) {
+            recheck = R.string.retake_depth;
+        } else if (ascent == null) recheck = R.string.retake_ascent;
         String recheckText = getString(recheck);
         addCoachingStep(card, R.string.coaching_recheck_label, recheckText);
         review += "\n\n" + getString(R.string.coaching_recheck_label) + "\n" + recheckText;
         return uncertain.isEmpty() ? review
                 : review + "\n\n" + getString(R.string.rep_measurement_limit) + "\n" + uncertain;
+    }
+
+    private String measurementLimit(java.util.List<PoseVideoAnalyzer.Frame> frames,
+            SquatRepetitions.Repetition rep, boolean ascent) {
+        int side = rep.side();
+        int joint = (ascent ? 11 : 25) + side;
+        int hip = 23 + side;
+        boolean hipUnclear = false;
+        boolean jointUnclear = false;
+        for (var frame : frames) {
+            long offset = frame.timeMs() - rep.bottomMs();
+            if (offset < -100) continue;
+            if (offset > (ascent ? 600 : 100) || frame.timeMs() >= rep.endMs()) break;
+            var points = frame.landmarks();
+            if (points.size() <= Math.max(hip, joint)) continue;
+            hipUnclear |= !SquatDepth.visible(points.get(hip));
+            jointUnclear |= !SquatDepth.visible(points.get(joint));
+        }
+        if (!hipUnclear && !jointUnclear) {
+            return getString(ascent ? R.string.motion_ascent_unreadable : R.string.rep_depth_unclear);
+        }
+        String joints = hipUnclear ? getString(R.string.joint_hip) : "";
+        if (jointUnclear) {
+            String other = getString(ascent ? R.string.joint_shoulder : R.string.joint_knee);
+            joints = hipUnclear ? getString(R.string.joint_pair, joints, other) : other;
+        }
+        return getString(ascent ? R.string.ascent_joint_unclear : R.string.depth_joint_unclear, joints);
     }
 
     private void showCoaching(int shallow, int meets, int nearParallel,

@@ -112,8 +112,7 @@ final class SquatMotion {
         var shoulder = points.get(11 + side);
         var hip = points.get(23 + side);
         for (var point : List.of(shoulder, hip)) {
-            if (!(point.visibility().orElse(0f) >= 0.7f
-                    && point.x() > 0 && point.x() < 1 && point.y() > 0 && point.y() < 1)) return null;
+            if (!SquatDepth.visible(point)) return null;
         }
         double horizontal = Math.abs(shoulder.x() - hip.x()) * frame.width();
         double vertical = (hip.y() - shoulder.y()) * frame.height();
