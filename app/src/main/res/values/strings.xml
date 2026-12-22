@@ -178,4 +178,5 @@
     <string name="chat_tempo_similar">이번 세트의 대표 박자와 비슷했어요.</string>
     <string name="chat_tempo_uncompared">세트의 박자를 비교하려면 감지된 반복이 3회 이상 필요해요.</string>
     <string name="chat_tempo_answer">관찰한 점\n이 반복의 하강 시간은 %1$.1f초였어요. %2$s 이 값은 세트 안에서 속도를 비교하는 데 쓰여요.\n\n다음 세트에서 해볼 한 가지\n내려가는 동안 편한 박자를 정하고 매 반복에서 같은 박자로 세어 보세요.\n\n다시 찍으면 볼 점\n가장 빠른 하강과 가장 느린 하강의 시간 차이가 줄었는지 확인해요.</string>
+    <string name="chat_heel_limit">뒤꿈치 관찰 범위\n앱은 발끝과 뒤꿈치의 좌표 변화를 봐요. 이 정보만으로 바닥 접촉 여부를 판단할 수 없어요. 선 자세와 최저점 비교에서 가까운 쪽 뒤꿈치 아래에 틈이 생기는지 살펴보세요.</string>
 </resources>
