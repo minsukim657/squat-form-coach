@@ -404,9 +404,8 @@ public final class MainActivity extends Activity {
                     : descent > typicalDescent + tolerance ? R.string.motion_tempo_slow
                     : R.string.motion_tempo_steady;
             var ascent = sample.ascent();
-            addRepMetrics(card, depth.status(), descent);
-            String review = addRepetitionFeedback(card, depth.status(), descent, tempoTip,
-                    typicalDescent, ascent, guidance != null && guidance.target().number() == index + 1
+            addRepMetrics(card, depth.status(), tempoTip);
+            String review = addRepetitionFeedback(card, depth.status(), tempoTip, ascent, guidance != null && guidance.target().number() == index + 1
                             ? guidance : null);
             if (ascent != null && ascent.change() >= SquatMotion.LEAN_THRESHOLD) {
                 addEvidenceButton(card, getString(R.string.motion_ascent_scene,
@@ -458,7 +457,6 @@ public final class MainActivity extends Activity {
             evidence.addView(heelFeedback);
             String chatContext = "반복: " + (index + 1)
                     + "\n깊이 판정: " + depth.status().name()
-                    + "\n하강 시간(초, 세트 안에서만 비교): " + descent
                     + "\n상승 초반 추가 숙임(도): "
                     + (ascent == null ? "측정 보류" : ascent.change())
                     + "\n뒤꿈치: " + heel.status().name() + " (좌표 신호, 접촉 판정 없음)"
@@ -482,7 +480,7 @@ public final class MainActivity extends Activity {
             if (tempoTip == R.string.motion_tempo_fast) tempoObservation = R.string.chat_tempo_faster;
             else if (tempoTip == R.string.motion_tempo_slow) tempoObservation = R.string.chat_tempo_slower;
             else if (tempoTip == R.string.motion_tempo_steady) tempoObservation = R.string.chat_tempo_similar;
-            String tempoAnswer = getString(R.string.chat_tempo_answer, descent,
+            String tempoAnswer = getString(R.string.chat_tempo_answer,
                     getString(tempoObservation));
             addChatButton(card, source, repetition.bottomMs(), chatContext, tempoAnswer);
         }
@@ -521,7 +519,7 @@ public final class MainActivity extends Activity {
     }
 
     private String addRepetitionFeedback(LinearLayout card, SquatDepth.Status depth,
-            double descent, int tempoTip, double typicalDescent, SquatMotion.Ascent ascent,
+            int tempoTip, SquatMotion.Ascent ascent,
             SquatMotion.Guidance guidance) {
         boolean leans = ascent != null && ascent.change() >= SquatMotion.LEAN_THRESHOLD;
         var strengths = new java.util.ArrayList<String>();
@@ -538,15 +536,12 @@ public final class MainActivity extends Activity {
         if (ascent == null) uncertainties.add(getString(R.string.motion_ascent_unreadable));
         else if (leans) limitations.add(getString(R.string.rep_lean, ascent.change()));
         else strengths.add(getString(R.string.rep_ascent_steady));
-        String timing = getString(R.string.motion_descent, descent);
         if (tempoTip == R.string.motion_tempo_steady) {
-            strengths.add(getString(R.string.rep_tempo_steady, descent));
-        } else if (tempoTip != R.string.motion_tempo_short_set) {
-            limitations.add(getString(R.string.rep_tempo_diff, descent, typicalDescent));
+            strengths.add(getString(tempoTip));
+        } else if (tempoTip == R.string.motion_tempo_short_set) {
+            uncertainties.add(getString(tempoTip));
         } else {
-            TextView timingView = resultText();
-            timingView.setText(timing);
-            card.addView(timingView);
+            limitations.add(getString(tempoTip));
         }
         String good = strengths.isEmpty() ? getString(R.string.rep_no_strength) : String.join("\n", strengths);
         String concern = limitations.isEmpty() ? getString(R.string.rep_no_concern) : String.join("\n", limitations);
@@ -556,11 +551,11 @@ public final class MainActivity extends Activity {
             next = guidance.lean()
                     ? getString(R.string.coaching_change_lean, guidance.target().number(),
                             reference.number())
-                    : getString(R.string.rep_reference_tempo, reference.number(), reference.descent());
+                    : getString(R.string.rep_reference_tempo, reference.number());
         } else if (leans) next = getString(R.string.rep_try_lean);
         else if (depth == SquatDepth.Status.HIGH) next = getString(R.string.rep_try_depth);
         else if (tempoTip == R.string.motion_tempo_fast || tempoTip == R.string.motion_tempo_slow) {
-            next = getString(R.string.rep_try_tempo, typicalDescent);
+            next = getString(R.string.rep_try_tempo);
         } else if (ascent == null || depth == SquatDepth.Status.UNSTABLE
                 || depth == SquatDepth.Status.UNREADABLE) next = getString(R.string.rep_try_review);
         else next = getString(R.string.rep_keep);
@@ -569,7 +564,7 @@ public final class MainActivity extends Activity {
         addCoachingStep(card, R.string.rep_next, next);
         String uncertain = String.join("\n", uncertainties);
         if (!uncertain.isEmpty()) addCoachingStep(card, R.string.rep_measurement_limit, uncertain);
-        return String.join("\n", timing, good, concern, next, uncertain);
+        return String.join("\n", good, concern, next, uncertain);
     }
 
     private void showCoaching(int shallow, int meets, int nearParallel,
@@ -588,12 +583,11 @@ public final class MainActivity extends Activity {
             var target = guidance.target();
             var reference = guidance.reference();
             addCoachingStep(coaching, R.string.coaching_keep_label,
-                    getString(R.string.coaching_keep_example, reference.number(), reference.descent()));
+                    getString(R.string.coaching_keep_example, reference.number()));
             addCoachingStep(coaching, R.string.coaching_change_label,
                     guidance.lean()
                             ? getString(R.string.coaching_change_lean, target.number(), reference.number())
-                            : getString(R.string.coaching_change_depth, target.number(), target.descent(),
-                                    reference.number(), reference.descent()));
+                            : getString(R.string.coaching_change_depth, target.number(), reference.number()));
             boolean targetsLast = target.number() == repetitions.size();
             addCoachingStep(coaching, R.string.coaching_recheck_label,
                     getString(guidance.lean() ? R.string.coaching_recheck_lean
@@ -664,7 +658,7 @@ public final class MainActivity extends Activity {
         return background;
     }
 
-    private void addRepMetrics(LinearLayout card, SquatDepth.Status depth, double descent) {
+    private void addRepMetrics(LinearLayout card, SquatDepth.Status depth, int tempoTip) {
         LinearLayout row = new LinearLayout(this);
         row.setBaselineAligned(false);
         int depthLabel = switch (depth) {
@@ -674,7 +668,11 @@ public final class MainActivity extends Activity {
             case UNSTABLE, UNREADABLE -> R.string.ui_depth_unknown;
         };
         addMetric(row, R.string.ui_depth, getString(depthLabel), 0);
-        addMetric(row, R.string.ui_descent, getString(R.string.ui_seconds, descent), dp(8));
+        int tempoLabel = R.string.ui_tempo_unknown;
+        if (tempoTip == R.string.motion_tempo_fast) tempoLabel = R.string.ui_tempo_fast;
+        else if (tempoTip == R.string.motion_tempo_slow) tempoLabel = R.string.ui_tempo_slow;
+        else if (tempoTip == R.string.motion_tempo_steady) tempoLabel = R.string.ui_tempo_steady;
+        addMetric(row, R.string.ui_descent, getString(tempoLabel), dp(8));
         card.addView(row);
     }
 
@@ -723,24 +721,10 @@ public final class MainActivity extends Activity {
     }
 
     private void appendMotionComparison(AnalysisHistory.Summary previous, AnalysisHistory.Summary current) {
-        double target = previous.targetDescent();
-        if (Double.isFinite(target) && Double.isFinite(previous.lastDescent())
-                && Double.isFinite(current.lastDescent())) {
-            // Compare at the video sampling resolution to avoid floating-point boundary errors.
-            long before = Math.abs(Math.round((previous.lastDescent() - target) * 10));
-            long after = Math.abs(Math.round((current.lastDescent() - target) * 10));
-            int result = after < before ? R.string.history_goal_closer
-                    : after > before ? R.string.history_goal_farther : R.string.history_goal_same;
-            comparison.append("\n" + getString(R.string.history_goal_tempo,
-                    target, previous.lastDescent(), current.lastDescent(), getString(result)));
-            if (previous.total() != current.total()) {
-                comparison.append("\n" + getString(R.string.history_goal_different_counts));
-            }
-        }
         double beforeTempo = previous.tempoSpread();
         double afterTempo = current.tempoSpread();
         comparison.append("\n" + (Double.isFinite(beforeTempo) && Double.isFinite(afterTempo)
-                ? getString(R.string.history_tempo_change, beforeTempo, afterTempo,
+                ? getString(R.string.history_tempo_change,
                         getString(comparisonDirection(beforeTempo - afterTempo, 0.2,
                                 R.string.history_tempo_better, R.string.history_tempo_worse)))
                 : getString(R.string.history_tempo_missing)));
