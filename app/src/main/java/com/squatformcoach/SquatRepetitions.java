@@ -10,6 +10,7 @@ final class SquatRepetitions {
     private static final double MIN_BEND_FROM_STANDING = 12;
     private static final double STANDING_RETURN_MARGIN = 5;
     private static final double MIN_HIP_TRAVEL_PER_LEG_LENGTH = 0.03;
+    private static final double MIN_HIP_RISE_PER_LEG_LENGTH = 0.07;
     private static final float MIN_VISIBILITY = 0.5f;
     private static final long MAX_TRACKING_GAP_MS = 300;
 
@@ -75,7 +76,7 @@ final class SquatRepetitions {
                 if (bottomMs >= 0) {
                     double minimumTravel = standingLegLength * MIN_HIP_TRAVEL_PER_LEG_LENGTH;
                     if (!includeShallow || (bottomHipY - standingHipY >= minimumTravel
-                            && bottomHipY - hipY >= minimumTravel)) {
+                            && bottomHipY - hipY >= standingLegLength * MIN_HIP_RISE_PER_LEG_LENGTH)) {
                         repetitions.add(new Repetition(standingMs, bottomMs, frame.timeMs(), side));
                     }
                     standingAngle = angle;
