@@ -132,7 +132,7 @@
     <string name="rep_good">잘한 점</string>
     <string name="rep_concern">아쉬운 점</string>
     <string name="rep_next">개선할 점</string>
-    <string name="rep_depth_met">허벅지가 수평에 가까운 깊이까지 내려갔어요.</string>
+    <string name="rep_depth_met">최저점에서 골반이 무릎보다 낮았어요.</string>
     <string name="rep_depth_near">최저점에서 골반과 무릎 높이가 비슷했어요.</string>
     <string name="rep_depth_high">최저점에서도 골반이 무릎보다 높았어요.</string>
     <string name="rep_depth_unclear">이 반복의 최저점 깊이는 영상에서 안정적으로 측정하기 어려웠어요.</string>
@@ -155,7 +155,7 @@
     <string name="chat_thinking">AI 코치가 답변을 준비하고 있어요…</string>
     <string name="ui_depth">스쿼트 깊이</string>
     <string name="ui_descent">내려가는 시간</string>
-    <string name="ui_depth_met">기준 도달</string>
+    <string name="ui_depth_met">평행보다 깊음</string>
     <string name="ui_depth_near">평행에 가까움</string>
     <string name="ui_depth_high">평행보다 높음</string>
     <string name="ui_depth_unknown">측정 보류</string>

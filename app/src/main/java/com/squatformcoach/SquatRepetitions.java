@@ -6,7 +6,8 @@ import java.util.List;
 final class SquatRepetitions {
     // Motion segmentation thresholds, independent of the depth feedback criterion.
     private static final double STANDING_ANGLE = 155;
-    private static final double BENT_ANGLE = 125;
+    private static final double MIN_BEND_FROM_STANDING = 12;
+    private static final double STANDING_RETURN_MARGIN = 5;
     private static final float MIN_VISIBILITY = 0.5f;
     private static final long MAX_TRACKING_GAP_MS = 300;
 
@@ -37,24 +38,31 @@ final class SquatRepetitions {
         long standingMs = -1;
         long bottomMs = -1;
         long lastVisibleMs = -1;
+        double standingAngle = Double.NaN;
         double minimumAngle = 180;
         for (var frame : frames) {
             double angle = angle(frame, side);
             if (!Double.isFinite(angle)) continue;
             if (lastVisibleMs >= 0 && frame.timeMs() - lastVisibleMs > MAX_TRACKING_GAP_MS) {
                 standingMs = -1;
+                standingAngle = Double.NaN;
                 bottomMs = -1;
                 minimumAngle = 180;
             }
             lastVisibleMs = frame.timeMs();
-            if (angle >= STANDING_ANGLE) {
+            if (standingMs < 0 || angle >= Math.max(STANDING_ANGLE,
+                    standingAngle - STANDING_RETURN_MARGIN)) {
+                if (angle < STANDING_ANGLE) continue;
                 if (bottomMs >= 0) {
                     repetitions.add(new Repetition(standingMs, bottomMs, frame.timeMs(), side));
+                    standingAngle = angle;
+                } else {
+                    standingAngle = standingMs < 0 ? angle : Math.max(standingAngle, angle);
                 }
                 standingMs = frame.timeMs();
                 bottomMs = -1;
                 minimumAngle = 180;
-            } else if (standingMs >= 0 && angle <= BENT_ANGLE && angle < minimumAngle) {
+            } else if (angle <= standingAngle - MIN_BEND_FROM_STANDING && angle < minimumAngle) {
                 minimumAngle = angle;
                 bottomMs = frame.timeMs();
             }
