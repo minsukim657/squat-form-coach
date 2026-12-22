@@ -111,7 +111,12 @@
     <string name="history_tempo_better">박자가 더 일정해졌어요</string>
     <string name="history_tempo_worse">박자 차이가 커졌어요</string>
     <string name="history_tempo_missing">하강 박자 · 두 영상 모두 반복 3회 이상의 하강 기록이 필요해요.</string>
-    <string name="history_last_depth_change">마지막 반복 깊이 · %1$+.1f° → %2$+.1f° (%3$s)</string>
+    <string name="history_last_rounds">마지막 반복 깊이 · 이전 %1$d회차 → 현재 %2$d회차</string>
+    <string name="history_last_depth_change">%1$+.1f° → %2$+.1f° (%3$s)</string>
+    <string name="history_different_counts">두 세트의 반복 횟수가 달라 각 세트에서 마지막으로 감지된 동작을 비교해요.</string>
+    <string name="history_compare_last_bottoms">이전·현재 최저점 장면 비교</string>
+    <string name="history_previous_bottom">이전 %1$d회차 최저점</string>
+    <string name="history_current_bottom">현재 %1$d회차 최저점</string>
     <string name="history_last_deeper">더 깊어졌어요</string>
     <string name="history_last_shallower">더 얕아졌어요</string>
     <string name="history_last_depth_missing">마지막 반복 깊이 · 두 영상에서 마지막 반복의 깊이가 측정되어야 비교할 수 있어요.</string>

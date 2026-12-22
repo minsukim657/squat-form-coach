@@ -498,7 +498,8 @@ public final class MainActivity extends Activity {
                     ? guidance.reference().descent() : Double.NaN;
             var summary = new AnalysisHistory.Summary(source.toString(), repetitions.size(),
                     depthMet, depthScored, 0, 0, tempoSpread, lastDepth,
-                    motionSamples.get(motionSamples.size() - 1).descent(), targetDescent);
+                    motionSamples.get(motionSamples.size() - 1).descent(), targetDescent,
+                    repetitions.get(repetitions.size() - 1).bottomMs());
             var saved = history.read();
             var baseline = saved.latest();
             if (baseline != null && baseline.source().equals(summary.source())) {
@@ -718,6 +719,7 @@ public final class MainActivity extends Activity {
         var saved = history.read();
         if (saved.latest() == null) {
             comparison.setVisibility(View.GONE);
+            findViewById(R.id.compare_last_bottoms).setVisibility(View.GONE);
             return;
         }
         showComparison(saved.previous(), saved.latest());
@@ -726,6 +728,8 @@ public final class MainActivity extends Activity {
 
     private void showComparison(AnalysisHistory.Summary previous, AnalysisHistory.Summary current) {
         comparison.setVisibility(View.VISIBLE);
+        Button scenes = findViewById(R.id.compare_last_bottoms);
+        scenes.setVisibility(View.GONE);
         if (previous == null) {
             comparison.setText(getString(R.string.history_first, current.total()));
             return;
@@ -734,7 +738,20 @@ public final class MainActivity extends Activity {
         appendComparison(R.string.history_depth, previous.depthMet(), previous.depthScored(),
                 current.depthMet(), current.depthScored());
         appendMotionComparison(previous, current);
+        if (previous.total() != current.total()) {
+            comparison.append("\n" + getString(R.string.history_different_counts));
+        }
         comparison.append("\n" + getString(R.string.history_conditions));
+        if (previous.total() > 0 && current.total() > 0) {
+            scenes.setVisibility(View.VISIBLE);
+            scenes.setOnClickListener(view -> {
+                video.pause();
+                showEvidence(getString(R.string.history_compare_last_bottoms), new String[]{
+                        getString(R.string.history_previous_bottom, previous.total()),
+                        getString(R.string.history_current_bottom, current.total())
+                }, index -> readComparisonFrame(index == 0 ? previous : current));
+            });
+        }
     }
 
     private void appendMotionComparison(AnalysisHistory.Summary previous, AnalysisHistory.Summary current) {
@@ -747,6 +764,7 @@ public final class MainActivity extends Activity {
                 : getString(R.string.history_tempo_missing)));
         double beforeDepth = previous.lastDepth();
         double afterDepth = current.lastDepth();
+        comparison.append("\n" + getString(R.string.history_last_rounds, previous.total(), current.total()));
         comparison.append("\n" + (Double.isFinite(beforeDepth) && Double.isFinite(afterDepth)
                 ? getString(R.string.history_last_depth_change, beforeDepth, afterDepth,
                         getString(comparisonDirection(beforeDepth - afterDepth, 5,
@@ -847,7 +865,16 @@ public final class MainActivity extends Activity {
     }
 
     private void showEvidence(Uri source, String title, long[] times, String[] labels) {
-        boolean compare = times.length == 2;
+        showEvidence(title, labels, index -> readEvidence(source, times[index]));
+    }
+
+    @FunctionalInterface
+    private interface EvidenceReader {
+        android.graphics.Bitmap read(int index) throws IOException;
+    }
+
+    private void showEvidence(String title, String[] labels, EvidenceReader reader) {
+        boolean compare = labels.length == 2;
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(compare ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         content.setPadding(dp(16), dp(4), dp(16), dp(8));
@@ -855,8 +882,8 @@ public final class MainActivity extends Activity {
         var dialog = new android.app.AlertDialog.Builder(this)
                 .setTitle(title).setView(content).setPositiveButton(R.string.chat_close, null).show();
         int imageHeight = Math.min(dp(360), getResources().getDisplayMetrics().heightPixels / 2);
-        for (int index = 0; index < times.length; index++) {
-            long timeMs = times[index];
+        for (int index = 0; index < labels.length; index++) {
+            int frameIndex = index;
             String label = labels[index];
             LinearLayout column = content;
             if (compare) {
@@ -882,7 +909,7 @@ public final class MainActivity extends Activity {
             column.addView(still, new LinearLayout.LayoutParams(-1, compare ? imageHeight : -2));
             analysisExecutor.execute(() -> {
                 try {
-                    var frame = readEvidence(source, timeMs);
+                    var frame = reader.read(frameIndex);
                     runOnUiThread(() -> {
                         if (!dialog.isShowing() || isDestroyed()) {
                             frame.recycle();
@@ -914,7 +941,39 @@ public final class MainActivity extends Activity {
     }
 
     private android.graphics.Bitmap readEvidence(Uri source, long timeMs) throws IOException {
-        byte[] jpeg = savedScenes.get(timeMs);
+        return readEvidence(source, timeMs, savedScenes.get(timeMs), scenePoses.get(timeMs));
+    }
+
+    private android.graphics.Bitmap readComparisonFrame(AnalysisHistory.Summary summary)
+            throws IOException {
+        Uri source = Uri.parse(summary.source());
+        for (var entry : recentAnalysis.entries()) {
+            var saved = recentAnalysis.read(entry);
+            if (!source.equals(saved.source())) continue;
+            long bottom = summary.lastBottomMs();
+            if (bottom < 0) {
+                var repetitions = SquatRepetitions.find(saved.result().frames());
+                if (repetitions.size() != summary.total()) continue;
+                var last = repetitions.get(repetitions.size() - 1);
+                double depth = SquatDepth.assess(saved.result().frames(), last).angle();
+                if (Double.isFinite(summary.lastDepth())
+                        && Math.abs(depth - summary.lastDepth()) > 0.01) continue;
+                bottom = last.bottomMs();
+            }
+            for (var frame : saved.result().frames()) {
+                if (frame.timeMs() == bottom) {
+                    return readEvidence(source, bottom, saved.scenes().get(bottom), frame);
+                }
+            }
+        }
+        if (summary.lastBottomMs() >= 0) {
+            return CoachChat.readFrame(this, source, summary.lastBottomMs());
+        }
+        throw new IOException("Saved comparison frame unavailable");
+    }
+
+    private android.graphics.Bitmap readEvidence(Uri source, long timeMs, byte[] jpeg,
+            PoseVideoAnalyzer.Frame pose) throws IOException {
         var options = new android.graphics.BitmapFactory.Options();
         options.inMutable = true;
         var bitmap = jpeg == null ? null
@@ -926,7 +985,7 @@ public final class MainActivity extends Activity {
             decoded.recycle();
             if (bitmap == null) throw new IOException("Could not prepare evidence image");
         }
-        drawPose(bitmap, scenePoses.get(timeMs));
+        if (pose != null) drawPose(bitmap, pose);
         return bitmap;
     }
 

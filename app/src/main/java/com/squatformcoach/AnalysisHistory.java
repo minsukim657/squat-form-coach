@@ -15,7 +15,7 @@ final class AnalysisHistory {
 
     record Summary(String source, int total, int depthMet, int depthScored,
                    int heelReview, int heelScored, double tempoSpread, double lastDepth,
-                   double lastDescent, double targetDescent) {
+                   double lastDescent, double targetDescent, long lastBottomMs) {
         JSONObject encode() throws JSONException {
             JSONObject entry = new JSONObject().put("source", source).put("total", total)
                     .put("depthMet", depthMet).put("depthScored", depthScored)
@@ -25,6 +25,7 @@ final class AnalysisHistory {
             if (Double.isFinite(lastDepth)) entry.put("lastDepth", lastDepth);
             if (Double.isFinite(lastDescent)) entry.put("lastDescent", lastDescent);
             if (Double.isFinite(targetDescent)) entry.put("targetDescent", targetDescent);
+            if (lastBottomMs >= 0) entry.put("lastBottomMs", lastBottomMs);
             return entry;
         }
 
@@ -36,7 +37,8 @@ final class AnalysisHistory {
                     matchingTempo ? object.optDouble("tempoSpread") : Double.NaN,
                     object.optDouble("lastDepth"),
                     matchingTempo ? object.optDouble("lastDescent") : Double.NaN,
-                    matchingTempo ? object.optDouble("targetDescent") : Double.NaN);
+                    matchingTempo ? object.optDouble("targetDescent") : Double.NaN,
+                    object.optLong("lastBottomMs", -1));
         }
     }
 

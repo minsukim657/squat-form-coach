@@ -145,6 +145,14 @@
             android:visibility="gone" />
 
         <Button
+            android:id="@+id/compare_last_bottoms"
+            style="@style/CoachSecondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/history_compare_last_bottoms"
+            android:visibility="gone" />
+
+        <Button
             android:id="@+id/save_result"
             style="@style/CoachAction"
             android:layout_marginTop="8dp"
