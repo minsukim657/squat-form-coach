@@ -456,7 +456,13 @@ public final class MainActivity extends Activity {
                 case UNREADABLE -> R.string.heel_unreadable;
             });
             evidence.addView(heelFeedback);
-            String chatContext = review + "\n" + measurement + "\n" + heelFeedback.getText();
+            String chatContext = "반복: " + (index + 1)
+                    + "\n깊이 판정: " + depth.status().name()
+                    + "\n하강 시간(초, 세트 안에서만 비교): " + descent
+                    + "\n상승 초반 추가 숙임(도): "
+                    + (ascent == null ? "측정 보류" : ascent.change())
+                    + "\n뒤꿈치: " + heel.status().name() + " (좌표 신호, 접촉 판정 없음)"
+                    + "\n" + review + "\n" + measurement + "\n" + heelFeedback.getText();
             Button comparePose = resultButton(evidence, R.style.CoachSecondary);
             comparePose.setText(R.string.heel_compare);
             int number = index + 1;
