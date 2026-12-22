@@ -168,4 +168,9 @@
     <string name="ui_summary_shortcut">세트 총평 바로 보기</string>
     <string name="rep_measurement_limit">영상에서 확인하기 어려운 점</string>
     <string name="rep_reference_tempo">다음 세트에서는 %1$d회차처럼 약 %2$.1f초에 걸쳐 내려가 보세요. 최저점에서 골반과 무릎 높이가 비슷해지는지 확인해요.</string>
+    <string name="history_goal_tempo">마지막 반복 하강 · 목표 %1$.1f초 · %2$.1f초 → %3$.1f초 (%4$s)</string>
+    <string name="history_goal_closer">목표에 가까워졌어요</string>
+    <string name="history_goal_farther">목표에서 멀어졌어요</string>
+    <string name="history_goal_same">목표와의 차이가 같아요</string>
+    <string name="history_goal_different_counts">두 세트의 반복 횟수가 달라 마지막 반복까지 수행한 횟수도 달라요.</string>
 </resources>

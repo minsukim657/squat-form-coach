@@ -480,8 +480,12 @@ public final class MainActivity extends Activity {
                     .summaryStatistics();
             double tempoSpread = descentStats.getCount() >= 3
                     ? descentStats.getMax() - descentStats.getMin() : Double.NaN;
+            double targetDescent = guidance != null && !guidance.lean()
+                    && guidance.target().number() == repetitions.size()
+                    ? guidance.reference().descent() : Double.NaN;
             var summary = new AnalysisHistory.Summary(source.toString(), repetitions.size(),
-                    depthMet, depthScored, 0, 0, tempoSpread, lastDepth);
+                    depthMet, depthScored, 0, 0, tempoSpread, lastDepth,
+                    motionSamples.get(motionSamples.size() - 1).descent(), targetDescent);
             var saved = history.read();
             var baseline = saved.latest();
             if (baseline != null && baseline.source().equals(summary.source())) {
@@ -705,6 +709,20 @@ public final class MainActivity extends Activity {
     }
 
     private void appendMotionComparison(AnalysisHistory.Summary previous, AnalysisHistory.Summary current) {
+        double target = previous.targetDescent();
+        if (Double.isFinite(target) && Double.isFinite(previous.lastDescent())
+                && Double.isFinite(current.lastDescent())) {
+            // Compare at the video sampling resolution to avoid floating-point boundary errors.
+            long before = Math.abs(Math.round((previous.lastDescent() - target) * 10));
+            long after = Math.abs(Math.round((current.lastDescent() - target) * 10));
+            int result = after < before ? R.string.history_goal_closer
+                    : after > before ? R.string.history_goal_farther : R.string.history_goal_same;
+            comparison.append("\n" + getString(R.string.history_goal_tempo,
+                    target, previous.lastDescent(), current.lastDescent(), getString(result)));
+            if (previous.total() != current.total()) {
+                comparison.append("\n" + getString(R.string.history_goal_different_counts));
+            }
+        }
         double beforeTempo = previous.tempoSpread();
         double afterTempo = current.tempoSpread();
         comparison.append("\n" + (Double.isFinite(beforeTempo) && Double.isFinite(afterTempo)
