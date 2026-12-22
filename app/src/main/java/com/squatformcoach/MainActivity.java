@@ -757,11 +757,16 @@ public final class MainActivity extends Activity {
     private void appendMotionComparison(AnalysisHistory.Summary previous, AnalysisHistory.Summary current) {
         double beforeTempo = previous.tempoSpread();
         double afterTempo = current.tempoSpread();
-        comparison.append("\n" + (Double.isFinite(beforeTempo) && Double.isFinite(afterTempo)
-                ? getString(R.string.history_tempo_change,
-                        getString(comparisonDirection(beforeTempo - afterTempo, 0.2,
-                                R.string.history_tempo_better, R.string.history_tempo_worse)))
-                : getString(R.string.history_tempo_missing)));
+        int tempoComparison;
+        if (previous.total() != current.total()) {
+            tempoComparison = R.string.history_tempo_different_counts;
+        } else if (!Double.isFinite(beforeTempo) || !Double.isFinite(afterTempo)) {
+            tempoComparison = R.string.history_tempo_missing;
+        } else {
+            tempoComparison = comparisonDirection(beforeTempo - afterTempo, 0.2,
+                    R.string.history_tempo_better, R.string.history_tempo_worse);
+        }
+        comparison.append("\n" + getString(R.string.history_tempo_change, getString(tempoComparison)));
         double beforeDepth = previous.lastDepth();
         double afterDepth = current.lastDepth();
         comparison.append("\n" + getString(R.string.history_last_rounds, previous.total(), current.total()));
