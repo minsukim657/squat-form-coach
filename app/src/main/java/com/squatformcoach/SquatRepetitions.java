@@ -9,6 +9,7 @@ final class SquatRepetitions {
     private static final double BENT_ANGLE = 125;
     private static final double MIN_BEND_FROM_STANDING = 12;
     private static final double STANDING_RETURN_MARGIN = 5;
+    private static final double MIN_HIP_TRAVEL_PER_LEG_LENGTH = 0.03;
     private static final float MIN_VISIBILITY = 0.5f;
     private static final long MAX_TRACKING_GAP_MS = 300;
 
@@ -54,6 +55,9 @@ final class SquatRepetitions {
         long lastVisibleMs = -1;
         double standingAngle = Double.NaN;
         double minimumAngle = 180;
+        double standingHipY = Double.NaN;
+        double bottomHipY = Double.NaN;
+        double standingLegLength = Double.NaN;
         for (var frame : frames) {
             double angle = angle(frame, side);
             if (!Double.isFinite(angle)) continue;
@@ -67,22 +71,45 @@ final class SquatRepetitions {
             double returnAngle = includeShallow && standingMs >= 0
                     ? Math.max(STANDING_ANGLE, standingAngle - STANDING_RETURN_MARGIN) : STANDING_ANGLE;
             if (angle >= returnAngle) {
-                if (angle < STANDING_ANGLE) continue;
+                double hipY = hipY(frame, side);
                 if (bottomMs >= 0) {
-                    repetitions.add(new Repetition(standingMs, bottomMs, frame.timeMs(), side));
+                    double minimumTravel = standingLegLength * MIN_HIP_TRAVEL_PER_LEG_LENGTH;
+                    if (!includeShallow || (bottomHipY - standingHipY >= minimumTravel
+                            && bottomHipY - hipY >= minimumTravel)) {
+                        repetitions.add(new Repetition(standingMs, bottomMs, frame.timeMs(), side));
+                    }
                     standingAngle = angle;
                 } else {
                     standingAngle = standingMs < 0 ? angle : Math.max(standingAngle, angle);
                 }
                 standingMs = frame.timeMs();
+                if (includeShallow) {
+                    standingHipY = hipY;
+                    standingLegLength = legLength(frame, side);
+                }
                 bottomMs = -1;
                 minimumAngle = 180;
             } else if (standingMs >= 0 && angle <= (includeShallow
                     ? standingAngle - MIN_BEND_FROM_STANDING : BENT_ANGLE) && angle < minimumAngle) {
                 minimumAngle = angle;
                 bottomMs = frame.timeMs();
+                bottomHipY = hipY(frame, side);
             }
         }
+    }
+
+    private static double hipY(PoseVideoAnalyzer.Frame frame, int side) {
+        return (double) frame.landmarks().get(23 + side).y() * frame.height();
+    }
+
+    private static double legLength(PoseVideoAnalyzer.Frame frame, int side) {
+        var hip = frame.landmarks().get(23 + side);
+        var knee = frame.landmarks().get(25 + side);
+        var ankle = frame.landmarks().get(27 + side);
+        return Math.hypot((hip.x() - knee.x()) * frame.width(),
+                (hip.y() - knee.y()) * frame.height())
+                + Math.hypot((knee.x() - ankle.x()) * frame.width(),
+                        (knee.y() - ankle.y()) * frame.height());
     }
 
     static boolean isStanding(PoseVideoAnalyzer.Frame frame, int side) {
