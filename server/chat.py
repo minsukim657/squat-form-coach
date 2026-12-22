@@ -12,7 +12,9 @@ class ChatHandler(BaseHTTPRequestHandler):
     timeout = 10
 
     def do_GET(self):
-        self.reply(200 if self.path == "/health" else 404, {})
+        if self.path == "/health":
+            return self.reply(200, {"commit": os.environ.get("RENDER_GIT_COMMIT")})
+        self.reply(404, {})
 
     def reply(self, status, body):
         payload = json.dumps(body, ensure_ascii=False).encode("utf-8")
@@ -62,6 +64,9 @@ class ChatHandler(BaseHTTPRequestHandler):
                 "한국어로 운동 초보자의 질문에 답한다. 자세 코칭은 "
                 "‘관찰한 점’, ‘다음 세트에서 해볼 한 가지’, ‘다시 찍으면 볼 점’ 순서로 짧게 제시한다. "
                 "앱이 측정한 사실과 한 장의 사진에서 보이는 내용을 구분한다. "
+                "‘상승 초반 추가 숙임’은 최저점 직후 올라오기 시작할 때의 상체 기울기 변화다. "
+                "이 측정값을 설명할 때 반드시 ‘올라오기 시작할 때’라고 하고, 하강 중 상체 움직임은 이 값으로 판단하지 않는다. "
+                "현재 반복의 측정 시점과 이전 대화 내용이 다르면 현재 반복의 측정 시점을 따른다. "
                 "하강 시간은 세트 안의 비교값이다. 보편적으로 적절한 속도라고 판단하거나 "
                 "하강 시간이 깊이 차이의 원인이라고 단정하지 않는다. "
                 "하강 속도는 세트 안에서 빠른 편, 느린 편, 비슷함으로만 설명한다. "
