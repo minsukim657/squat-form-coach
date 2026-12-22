@@ -55,13 +55,20 @@ final class CoachChat {
     }
 
     static void show(Activity activity, Executor executor, Uri source, long timeMs,
-            byte[] savedImage, String context, String tempoAnswer) {
+            byte[] savedImage, String context, String tempoAnswer, int repetitionNumber,
+            String review) {
         LinearLayout content = new LinearLayout(activity);
         var preferences = activity.getSharedPreferences("chat_server", Activity.MODE_PRIVATE);
         content.setOrientation(LinearLayout.VERTICAL);
         float density = activity.getResources().getDisplayMetrics().density;
         int spacing = Math.round(16 * density);
         content.setPadding(spacing, spacing / 2, spacing, spacing / 2);
+        TextView analysis = addMessage(activity, content,
+                activity.getString(R.string.chat_app_review, repetitionNumber, review), false, spacing);
+        var analysisLayout = (LinearLayout.LayoutParams) analysis.getLayoutParams();
+        analysisLayout.width = LinearLayout.LayoutParams.MATCH_PARENT;
+        analysisLayout.setMarginEnd(0);
+        analysis.setLayoutParams(analysisLayout);
         TextView notice = new TextView(activity);
         notice.setText(activity.getString(R.string.chat_notice, timeMs / 1000.0));
         notice.setTextColor(activity.getColor(R.color.coach_muted));

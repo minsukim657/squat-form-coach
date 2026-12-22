@@ -83,7 +83,12 @@
     <string name="history_save_error">비교 기록을 저장하지 못했어요.</string>
     <string name="chat_open">이 자세, AI 코치에게 물어보기</string>
     <string name="chat_title">스쿼트 코치 채팅</string>
-    <string name="chat_notice">전송하면 %1$.1f초 장면 한 장과 분석 요약, 최근 대화가 PC를 거쳐 GPT에 전달돼요.</string>
+    <string name="chat_app_review">앱 분석 · %1$d회차\n\n%2$s</string>
+    <string name="chat_recheck_depth">최저점에서 골반과 무릎 높이가 가까워졌는지 확인해요.</string>
+    <string name="chat_recheck_tempo">첫 반복과 마지막 반복을 비교해 내려가는 속도가 비슷한지 확인해요.</string>
+    <string name="chat_recheck_measurement">같은 옆 각도에서 어깨부터 발까지 영상에 담고, 측정이 보류된 항목이 읽히는지 확인해요.</string>
+    <string name="chat_recheck_keep">비슷한 깊이와 하강 속도가 유지되는지 확인해요.</string>
+    <string name="chat_notice">질문을 보내면 %1$.1f초 장면 한 장과 분석 요약, 최근 대화가 AI 코치에게 전달돼요.</string>
     <string name="chat_image">전송할 영상 장면</string>
     <string name="chat_hint">이 장면에서 무엇을 확인하면 될까요?</string>
     <string name="chat_send">전송</string>

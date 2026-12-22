@@ -482,7 +482,8 @@ public final class MainActivity extends Activity {
             else if (tempoTip == R.string.motion_tempo_steady) tempoObservation = R.string.chat_tempo_similar;
             String tempoAnswer = getString(R.string.chat_tempo_answer,
                     getString(tempoObservation));
-            addChatButton(card, source, repetition.bottomMs(), chatContext, tempoAnswer);
+            addChatButton(card, source, repetition.bottomMs(), chatContext, tempoAnswer,
+                    index + 1, review);
         }
         if (!repetitions.isEmpty()) {
             showCoaching(depthScored - depthMet, depthMet, nearParallel,
@@ -564,7 +565,21 @@ public final class MainActivity extends Activity {
         addCoachingStep(card, R.string.rep_next, next);
         String uncertain = String.join("\n", uncertainties);
         if (!uncertain.isEmpty()) addCoachingStep(card, R.string.rep_measurement_limit, uncertain);
-        return String.join("\n", good, concern, next, uncertain);
+        String review = String.join("\n\n",
+                getString(R.string.rep_good) + "\n" + good,
+                getString(R.string.rep_concern) + "\n" + concern,
+                getString(R.string.rep_next) + "\n" + next);
+        int recheck = R.string.chat_recheck_keep;
+        if (guidance != null) recheck = guidance.lean()
+                ? R.string.coaching_recheck_lean : R.string.chat_recheck_depth;
+        else if (leans) recheck = R.string.coaching_recheck_lean;
+        else if (depth == SquatDepth.Status.HIGH) recheck = R.string.chat_recheck_depth;
+        else if (tempoTip == R.string.motion_tempo_fast || tempoTip == R.string.motion_tempo_slow) {
+            recheck = R.string.chat_recheck_tempo;
+        } else if (!uncertain.isEmpty()) recheck = R.string.chat_recheck_measurement;
+        review += "\n\n" + getString(R.string.coaching_recheck_label) + "\n" + getString(recheck);
+        return uncertain.isEmpty() ? review
+                : review + "\n\n" + getString(R.string.rep_measurement_limit) + "\n" + uncertain;
     }
 
     private void showCoaching(int shallow, int meets, int nearParallel,
@@ -885,14 +900,14 @@ public final class MainActivity extends Activity {
     }
 
     private void addChatButton(LinearLayout card, Uri source, long timeMs, String context,
-            String tempoAnswer) {
+            String tempoAnswer, int repetitionNumber, String review) {
         Button button = resultButton(card, R.style.CoachAction);
         button.setText(R.string.chat_open);
         button.setOnClickListener(view -> {
             video.pause();
             CoachChat.show(this, analysisExecutor, source, timeMs, savedScenes.get(timeMs),
                     getString(R.string.chat_frame_context, timeMs / 1000.0) + "\n" + context,
-                    tempoAnswer);
+                    tempoAnswer, repetitionNumber, review);
         });
     }
 
