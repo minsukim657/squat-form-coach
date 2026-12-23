@@ -147,19 +147,32 @@ public final class MainActivity extends Activity {
     }
 
     private void showAnalysisLibrary() {
+        showAnalysisLibrary(R.string.recent_analysis, null, this::openRecentAnalysis);
+    }
+
+    private void showAnalysisLibrary(int title, Uri excludedSource,
+            java.util.function.Consumer<RecentAnalysis.Entry> onSelected) {
         analysisExecutor.execute(() -> {
-            var entries = recentAnalysis.entries();
+            var entries = new java.util.ArrayList<RecentAnalysis.Entry>();
             var thumbnails = new java.util.ArrayList<android.graphics.Bitmap>();
             var counts = new java.util.ArrayList<Integer>();
-            for (var entry : entries) {
+            for (var entry : recentAnalysis.entries()) {
                 android.graphics.Bitmap thumbnail = null;
                 int count = -1;
                 try {
                     var saved = recentAnalysis.read(entry);
+                    var preview = saved.result().preview();
+                    if (excludedSource != null && excludedSource.equals(saved.source())) {
+                        preview.recycle();
+                        continue;
+                    }
                     var reps = SquatRepetitions.find(saved.result().frames());
+                    if (excludedSource != null && reps.isEmpty()) {
+                        preview.recycle();
+                        continue;
+                    }
                     count = reps.size();
                     byte[] scene = reps.isEmpty() ? null : saved.scenes().get(reps.get(0).bottomMs());
-                    var preview = saved.result().preview();
                     var options = new android.graphics.BitmapFactory.Options();
                     options.inSampleSize = 4;
                     thumbnail = scene == null ? null
@@ -172,14 +185,19 @@ public final class MainActivity extends Activity {
                     if (thumbnail != preview) preview.recycle();
                 } catch (IOException | RuntimeException e) {
                     Log.w("SquatFormCoach", "Could not load analysis thumbnail", e);
+                    if (excludedSource != null) continue;
                 }
+                entries.add(entry);
                 thumbnails.add(thumbnail);
                 counts.add(count);
             }
             runOnUiThread(() -> {
                 if (isDestroyed() || isFinishing()) return;
                 if (entries.isEmpty()) {
-                    showError(R.string.recent_error);
+                    new android.app.AlertDialog.Builder(this).setTitle(title)
+                            .setMessage(excludedSource == null ? R.string.recent_error
+                                    : R.string.reference_no_video)
+                            .setPositiveButton(R.string.chat_close, null).show();
                     return;
                 }
                 var date = java.text.DateFormat.getDateTimeInstance(
@@ -221,14 +239,57 @@ public final class MainActivity extends Activity {
                         return row;
                     }
                 });
-                var dialog = new android.app.AlertDialog.Builder(this).setTitle(R.string.recent_analysis)
+                var dialog = new android.app.AlertDialog.Builder(this).setTitle(title)
                         .setView(list)
                         .setNegativeButton(R.string.chat_close, null).show();
                 list.setOnItemClickListener((parent, row, index, id) -> {
                     dialog.dismiss();
-                    openRecentAnalysis(entries.get(index));
+                    onSelected.accept(entries.get(index));
                 });
             });
+        });
+    }
+
+    private void chooseReferenceRep(RecentAnalysis.Entry entry, Uri currentSource,
+            long currentBottom, int currentNumber) {
+        int generation = analysisGeneration;
+        analysisExecutor.execute(() -> {
+            try {
+                var saved = recentAnalysis.read(entry);
+                saved.result().preview().recycle();
+                var repetitions = SquatRepetitions.find(saved.result().frames());
+                String date = java.text.DateFormat.getDateTimeInstance(
+                        java.text.DateFormat.MEDIUM, java.text.DateFormat.SHORT)
+                        .format(new java.util.Date(entry.savedAt()));
+                var labels = new String[repetitions.size()];
+                for (int i = 0; i < labels.length; i++) {
+                    labels[i] = getString(R.string.reference_pick_rep_label, i + 1,
+                            repetitions.get(i).bottomMs() / 1000.0);
+                }
+                runOnUiThread(() -> {
+                    if (generation != analysisGeneration || isDestroyed() || isFinishing()) return;
+                    new android.app.AlertDialog.Builder(this)
+                            .setTitle(getString(R.string.reference_pick_rep, date))
+                            .setItems(labels, (dialog, picked) -> {
+                                long bottom = repetitions.get(picked).bottomMs();
+                                showEvidence(getString(R.string.reference_compare_title), new String[]{
+                                        getString(R.string.reference_current_rep, currentNumber),
+                                        getString(R.string.reference_saved_rep, date, picked + 1)
+                                }, index -> {
+                                    if (index == 0) return readEvidence(currentSource, currentBottom);
+                                    var pose = saved.result().frames().stream()
+                                            .filter(frame -> frame.timeMs() == bottom)
+                                            .findFirst().orElse(null);
+                                    return readEvidence(saved.source(), bottom,
+                                            saved.scenes().get(bottom), pose);
+                                });
+                            }).setNegativeButton(R.string.chat_close, null).show();
+                });
+            } catch (IOException | RuntimeException e) {
+                runOnUiThread(() -> {
+                    if (generation == analysisGeneration && !isDestroyed()) showError(R.string.recent_error);
+                });
+            }
         });
     }
 
@@ -485,6 +546,14 @@ public final class MainActivity extends Activity {
                     getString(tempoObservation));
             addChatButton(card, source, repetition.bottomMs(), chatContext, tempoAnswer,
                     index + 1, review);
+            var referenceButton = resultButton(card, R.style.CoachSecondary);
+            referenceButton.setText(R.string.reference_other_video);
+            int currentNumber = index + 1;
+            referenceButton.setOnClickListener(view -> {
+                video.pause();
+                showAnalysisLibrary(R.string.reference_pick_video, source,
+                        entry -> chooseReferenceRep(entry, source, repetition.bottomMs(), currentNumber));
+            });
         }
         if (!repetitions.isEmpty()) {
             showCoaching(depthScored - depthMet, depthMet, nearParallel,

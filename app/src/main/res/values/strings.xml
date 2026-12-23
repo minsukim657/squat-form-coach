@@ -183,7 +183,15 @@
     <string name="ui_evidence_close">측정 근거 접기</string>
     <string name="ui_summary_shortcut">세트 총평 바로 보기</string>
     <string name="rep_measurement_limit">영상에서 확인하기 어려운 점</string>
-    <string name="rep_reference_tempo">%1$d회차 영상을 참고해서 서두르지 않고 편하게 내려가 보세요.</string>
+    <string name="rep_reference_tempo">이 영상의 %1$d번째 반복을 참고해서 서두르지 않고 편하게 내려가 보세요.</string>
+    <string name="reference_other_video">다른 영상의 반복과 비교</string>
+    <string name="reference_pick_video">참고할 분석 영상 선택</string>
+    <string name="reference_no_video">비교할 다른 분석 영상이 없어요.</string>
+    <string name="reference_pick_rep">%1$s 분석 · 참고할 반복 선택</string>
+    <string name="reference_pick_rep_label">%1$d번째 반복 · 최저점 %2$.1f초</string>
+    <string name="reference_compare_title">현재 반복과 참고 반복 비교</string>
+    <string name="reference_current_rep">현재 영상 · %1$d번째 반복</string>
+    <string name="reference_saved_rep">%1$s 분석 · %2$d번째 반복</string>
     <string name="chat_tempo_faster">이번 세트의 대표 박자보다 빠르게 내려갔어요.</string>
     <string name="chat_tempo_slower">이번 세트의 대표 박자보다 느리게 내려갔어요.</string>
     <string name="chat_tempo_similar">이번 세트의 대표 박자와 비슷했어요.</string>
