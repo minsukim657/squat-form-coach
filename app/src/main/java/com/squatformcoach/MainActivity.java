@@ -770,6 +770,8 @@ public final class MainActivity extends Activity {
         comparison.setText(getString(R.string.history_title, previous.total(), current.total()));
         appendComparison(R.string.history_depth, previous.depthMet(), previous.depthScored(),
                 current.depthMet(), current.depthScored());
+        comparison.append("\n" + getString(R.string.history_depth_coverage,
+                previous.total(), previous.depthScored(), current.total(), current.depthScored()));
         appendMotionComparison(previous, current);
         if (previous.total() != current.total()) {
             comparison.append("\n" + getString(R.string.history_different_counts));

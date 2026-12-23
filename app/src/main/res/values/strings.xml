@@ -71,6 +71,7 @@
     <string name="history_first">완료된 반복 %1$d회. 다른 영상을 분석하면 저장된 기록과 비교할 수 있어요.</string>
     <string name="history_title">이전과 현재 비교 · 완료된 반복 %1$d회 → %2$d회</string>
     <string name="history_depth">평행 깊이에 도달한 반복</string>
+    <string name="history_depth_coverage">깊이 판정에 사용한 반복 · 이전 %1$d회 중 %2$d회, 현재 %3$d회 중 %4$d회</string>
     <string name="history_heel">뒤꿈치 확인이 필요한 반복</string>
     <string name="history_fraction">%1$d/%2$d회</string>
     <string name="history_unscored">판정 가능한 반복 없음</string>
