@@ -626,9 +626,13 @@ public final class MainActivity extends Activity {
             next = guidance.lean()
                     ? getString(R.string.coaching_change_lean, guidance.target().number(),
                             reference.number())
-                    : getString(R.string.rep_reference_tempo, reference.number());
+                    : getString(tempoTip == R.string.motion_tempo_steady
+                            ? R.string.rep_reference_keep_tempo : R.string.rep_reference_depth,
+                            reference.number());
         } else if (leans) next = getString(R.string.rep_try_lean);
-        else if (depth == SquatDepth.Status.HIGH) next = getString(R.string.rep_try_depth);
+        else if (depth == SquatDepth.Status.HIGH) next = getString(
+                tempoTip == R.string.motion_tempo_steady
+                        ? R.string.rep_depth_keep_tempo : R.string.rep_try_depth);
         else if (tempoTip == R.string.motion_tempo_fast || tempoTip == R.string.motion_tempo_slow) {
             next = getString(R.string.rep_try_tempo);
         } else if (ascent == null || depth == SquatDepth.Status.UNSTABLE

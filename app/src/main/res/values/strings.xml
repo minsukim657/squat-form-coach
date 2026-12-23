@@ -131,7 +131,7 @@
     <string name="coaching_change_label">다음 세트에서 바꿀 점</string>
     <string name="coaching_recheck_label">다시 찍으면 볼 점</string>
     <string name="coaching_keep_example">%1$d회차는 평행에 가깝거나 그보다 깊게 내려갔어요. 올라오기 시작할 때 상체가 더 숙여지는 뚜렷한 신호도 없었어요.</string>
-    <string name="coaching_change_depth">%1$d회차는 최저점에서 골반이 무릎보다 높았어요. 다음엔 %2$d회차 영상을 보고, 편하게 닿을 수 있는 깊이까지 서두르지 않고 내려가 보세요.</string>
+    <string name="coaching_change_depth">%1$d회차는 최저점에서 골반이 무릎보다 높았어요. 이 영상의 %2$d번째 반복의 최저점을 참고해, 편하게 움직일 수 있는 범위에서 최저점을 조금 낮춰 보세요.</string>
     <string name="coaching_change_lean">%1$d회차는 올라오기 시작할 때 상체가 더 숙여졌어요. 다음에는 %2$d회차 장면을 보고, 일어설 때 가슴과 골반을 함께 올려 보세요.</string>
     <string name="coaching_recheck_last">같은 옆 각도에서 찍고 ‘이전과 현재 비교’에서 하강 박자가 더 일정해졌는지, 마지막 반복이 더 깊어졌는지 확인해요.</string>
     <string name="coaching_recheck_depth">같은 옆 각도에서 찍고, 평행보다 높았던 반복이 줄었는지 확인해요.</string>
@@ -161,7 +161,8 @@
     <string name="rep_no_strength">잘한 점을 짚을 만큼 뚜렷하게 잡힌 동작이 없었어요.</string>
     <string name="rep_no_concern">측정한 항목에서 뚜렷하게 바꿀 점이 감지되지 않았어요.</string>
     <string name="rep_try_lean">다음에는 일어서기 시작할 때 가슴과 골반을 함께 올려 보세요.</string>
-    <string name="rep_try_depth">다음에는 편하게 내려갈 수 있는 깊이까지 서두르지 않고 내려가 보세요.</string>
+    <string name="rep_try_depth">다음 세트에서는 편하게 움직일 수 있는 범위에서 최저점을 조금 낮춰 보세요.</string>
+    <string name="rep_depth_keep_tempo">지금 내려가는 박자를 유지하고, 편하게 움직일 수 있는 범위에서 최저점을 조금 낮춰 보세요.</string>
     <string name="rep_try_tempo">다음 세트는 첫 반복에서 편하게 내려가고, 마지막 반복까지 그 느낌을 유지해 보세요.</string>
     <string name="rep_try_review">최저점 장면을 먼저 살펴보세요. 동작을 바꿀지는 측정값이 충분한 반복을 기준으로 정해요.</string>
     <string name="rep_keep">다음 반복에서도 이 정도 깊이와 박자를 유지해 보세요.</string>
@@ -183,7 +184,8 @@
     <string name="ui_evidence_close">측정 근거 접기</string>
     <string name="ui_summary_shortcut">세트 총평 바로 보기</string>
     <string name="rep_measurement_limit">영상에서 확인하기 어려운 점</string>
-    <string name="rep_reference_tempo">이 영상의 %1$d번째 반복을 참고해서 서두르지 않고 편하게 내려가 보세요.</string>
+    <string name="rep_reference_depth">이 영상의 %1$d번째 반복은 평행에 가깝거나 그보다 깊었어요. 그 장면을 참고해, 편하게 움직일 수 있는 범위에서 최저점을 조금 낮춰 보세요.</string>
+    <string name="rep_reference_keep_tempo">이 영상의 %1$d번째 반복은 평행에 가깝거나 그보다 깊었어요. 지금 내려가는 박자를 유지하고, 편하게 움직일 수 있는 범위에서 최저점만 조금 낮춰 보세요.</string>
     <string name="reference_other_video">다른 영상의 반복과 비교</string>
     <string name="reference_pick_video">참고할 분석 영상 선택</string>
     <string name="reference_no_video">비교할 다른 분석 영상이 없어요.</string>
