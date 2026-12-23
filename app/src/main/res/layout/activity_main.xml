@@ -133,6 +133,14 @@
             android:padding="16dp"
             android:visibility="gone" />
 
+        <LinearLayout
+            android:id="@+id/comparison_videos"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="horizontal"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/comparison"
             android:background="@drawable/coach_card"

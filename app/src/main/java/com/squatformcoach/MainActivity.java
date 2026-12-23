@@ -752,6 +752,7 @@ public final class MainActivity extends Activity {
         var saved = history.read();
         if (saved.latest() == null) {
             comparison.setVisibility(View.GONE);
+            findViewById(R.id.comparison_videos).setVisibility(View.GONE);
             findViewById(R.id.compare_last_bottoms).setVisibility(View.GONE);
             return;
         }
@@ -761,12 +762,18 @@ public final class MainActivity extends Activity {
 
     private void showComparison(AnalysisHistory.Summary previous, AnalysisHistory.Summary current) {
         comparison.setVisibility(View.VISIBLE);
+        LinearLayout videos = findViewById(R.id.comparison_videos);
+        videos.removeAllViews();
+        videos.setVisibility(View.GONE);
         Button scenes = findViewById(R.id.compare_last_bottoms);
         scenes.setVisibility(View.GONE);
         if (previous == null) {
             comparison.setText(getString(R.string.history_first, current.total()));
             return;
         }
+        videos.setVisibility(View.VISIBLE);
+        addComparisonVideo(videos, R.string.history_previous_video, previous, 0);
+        addComparisonVideo(videos, R.string.history_current_video, current, dp(8));
         comparison.setText(getString(R.string.history_title, previous.total(), current.total()));
         appendComparison(R.string.history_depth, previous.depthMet(), previous.depthScored(),
                 current.depthMet(), current.depthScored());
@@ -787,6 +794,57 @@ public final class MainActivity extends Activity {
                 }, index -> readComparisonFrame(index == 0 ? previous : current));
             });
         }
+    }
+
+    private void addComparisonVideo(LinearLayout row, int title, AnalysisHistory.Summary summary,
+            int margin) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(8), dp(8), dp(8), dp(8));
+        card.setBackground(panelBackground(getColor(R.color.coach_background)));
+        var layout = new LinearLayout.LayoutParams(0, -2, 1);
+        layout.setMarginStart(margin);
+        row.addView(card, layout);
+        TextView heading = resultText();
+        heading.setText(title);
+        card.addView(heading);
+        ImageView thumbnail = new ImageView(this);
+        thumbnail.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        thumbnail.setContentDescription(getString(title));
+        card.addView(thumbnail, new LinearLayout.LayoutParams(-1, dp(104)));
+        TextView date = resultText();
+        date.setText(R.string.evidence_loading);
+        card.addView(date);
+        TextView count = resultText();
+        count.setText(getString(R.string.history_video_repetitions, summary.total()));
+        card.addView(count);
+        analysisExecutor.execute(() -> {
+            Uri source = Uri.parse(summary.source());
+            for (var entry : recentAnalysis.entries()) {
+                try {
+                    var saved = recentAnalysis.read(entry);
+                    var preview = saved.result().preview();
+                    if (!source.equals(saved.source())) {
+                        preview.recycle();
+                        continue;
+                    }
+                    runOnUiThread(() -> {
+                        if (card.getParent() != row || isDestroyed()) {
+                            preview.recycle();
+                            return;
+                        }
+                        thumbnail.setImageBitmap(preview);
+                        date.setText(java.text.DateFormat.getDateTimeInstance(
+                                java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
+                                .format(new java.util.Date(entry.savedAt())));
+                    });
+                    return;
+                } catch (IOException | RuntimeException e) {
+                    Log.w("SquatFormCoach", "Could not load comparison thumbnail", e);
+                }
+            }
+            runOnUiThread(() -> date.setText(R.string.history_video_preview_missing));
+        });
     }
 
     private void appendMotionComparison(AnalysisHistory.Summary previous, AnalysisHistory.Summary current) {

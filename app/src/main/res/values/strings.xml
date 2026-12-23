@@ -72,6 +72,10 @@
     <string name="history_title">이전과 현재 비교 · 완료된 반복 %1$d회 → %2$d회</string>
     <string name="history_depth">평행 깊이에 도달한 반복</string>
     <string name="history_depth_coverage">깊이 판정에 사용한 반복 · 이전 %1$d회 중 %2$d회, 현재 %3$d회 중 %4$d회</string>
+    <string name="history_previous_video">이전 영상</string>
+    <string name="history_current_video">현재 영상</string>
+    <string name="history_video_repetitions">총 %1$d회 · 마지막 %1$d회차</string>
+    <string name="history_video_preview_missing">저장된 미리 보기 없음</string>
     <string name="history_heel">뒤꿈치 확인이 필요한 반복</string>
     <string name="history_fraction">%1$d/%2$d회</string>
     <string name="history_unscored">판정 가능한 반복 없음</string>
